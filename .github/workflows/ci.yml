@@ -14,7 +14,7 @@
 # customize it appropriately.
 # 
 ---
-name: Boost.CI
+name: CI
 
 permissions:
   contents: read
