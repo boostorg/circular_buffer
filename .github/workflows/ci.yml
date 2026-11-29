@@ -39,3 +39,5 @@ jobs:
   call-boost-ci:
     name: Run Boost.CI
     uses: boostorg/boost-ci/.github/workflows/reusable.yml@master
+    with:
+      exclude_cxxstd: ''
