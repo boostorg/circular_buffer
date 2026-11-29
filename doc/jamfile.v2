@@ -59,16 +59,12 @@ doxygen autodoc
       <doxygen:param>"PREDEFINED= \\
          \"BOOST_PREVENT_MACRO_SUBSTITUTION\" \\
          \"BOOST_STATIC_CONSTANT(T,V)=static x const y\" \\
-         \"BOOST_UNITS_AUTO_STATIC_CONSTANT(a,b)=static const auto a = b\" \\
          \"BOOST_DEDUCED_TYPENAME=typename\" \\
          \"BOOST_CONSTEXPR=constexpr\" \\
-                 \"BOOST_CONTAINER_NOEXCEPT=noexcept\" \\
-                 \"BOOST_CONTAINER_NOEXCEPT_IF(T)=noexcept(T)\" \\
-         \"BOOST_UNITS_TYPEOF(a)=typeof(a)\" \\
-         \"BOOST_UNITS_HAS_TYPEOF=1\" \\
-         \"BOOST_MPL_ASSERT(expr)=\" \\
+         \"BOOST_NOEXCEPT=noexcept\" \\
+         \"BOOST_NOEXCEPT_IF(T)=noexcept(T)\" \\
          \"BOOST_ASSERT(expr)=\" \\
-                 \"BOOST_RV_REF(T)=T &&\" \\
+         \"BOOST_RV_REF(T)=T &&\" \\
          \"ASSERT(x)=assert(x)\" \\
          \"__cplusplus \""
       # BOOST_PREVENT_MACRO_SUBSTITUTION,  will not be replaced by ,
@@ -141,7 +137,7 @@ boostbook standalone
 
         <auto-index>on # Turns on index (or off).
         # Turns on (or off) index-verbose for diagnostic info (using /bin auto-index-verbose folders).
-        <auto-index-verbose>on
+        <auto-index-verbose>off
 
         <format>pdf:<auto-index-internal>off # on (or off) to use internally generated indexes.
 
