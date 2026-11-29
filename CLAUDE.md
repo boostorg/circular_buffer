@@ -167,6 +167,63 @@ with `-fsyntax-only`.
 Also compile with clang using `-Wall -Wextra -Wdeprecated-copy`. Warnings in
 user builds are treated as bugs.
 
+## Documentation
+
+The documentation is built with Boost's standard toolchain, driven by b2 from
+`doc/jamfile.v2`. Generated HTML is not committed: the Boost release process
+builds it through the `boostdoc` alias, and the repo's `index.html` redirects
+to `boost-root/doc/html/circular_buffer.html`.
+
+| Stage | Tool | Source |
+|---|---|---|
+| Narrative | Quickbook 1.6 | `doc/circular_buffer.qbk` |
+| API reference | Doxygen, then BoostBook | `/*! */` comments in `circular_buffer.hpp`, `base.hpp`, `space_optimized.hpp` (emitted as `autodoc.xml`) |
+| Index | AutoIndex | `doc/circular_buffer.idx` |
+| Rendering | BoostBook XSL (xsltproc; FOP for PDF) | the combined DocBook |
+
+Where content lives:
+- **Reference**: Doxygen blocks in the headers, with the sections listed
+  under Conventions. Doxygen runs with `HIDE_UNDOC_MEMBERS=YES`, so a public
+  member without a comment block is missing from the reference.
+- **Narrative, rationale and release notes**: `circular_buffer.qbk`.
+- **Code samples**: `[import ../example/*.cpp]` (and
+  `../test/bounded_buffer_comparison.cpp`), referenced by the names in their
+  `//[name ... //]` markers. Renaming or removing a marker breaks the doc build.
+- **Diagrams**: `doc/images/*.png`.
+
+When making a change:
+1. If you change public API, update the Doxygen block, in both containers
+   where applicable.
+2. Add an entry to the **Release Notes** section of `circular_buffer.qbk` for
+   user-visible changes.
+3. A new example goes in `example/` with snippet markers. Add it to
+   `example/jamfile.v2`, and `[import]` it in the `.qbk` if the docs show it.
+
+Building requires a Boost superproject checkout, because the `.qbk` includes
+`../../../tools/auto_index/...` and images are installed into
+`boost-root/doc/html/images`. From `boost-root/libs/circular_buffer/doc`:
+
+```sh
+b2              # HTML into boost-root/doc/html
+b2 pdfinstall   # doc/circular_buffer.pdf
+```
+
+The build needs a `user-config.jam` containing `using quickbook ; using doxygen ;
+using boostbook ; using auto-index ;`, the system packages `doxygen`,
+`xsltproc`, `docbook-xsl` and `docbook-xml`, and `quickbook` and `auto_index`
+built from `boost-root/tools`. Check `AutoDoxywarnings.log` in the build
+output.
+
+Known issues:
+- Nothing in CI builds the docs, so a broken `[import]` or snippet marker
+  goes unnoticed until release.
+- Release notes stop at Boost 1.56.
+- The "Trac Tickets" section points at the retired svn.boost.org Trac (issues
+  are now on GitHub).
+- The Doxygen `PREDEFINED` list doesn't map `BOOST_NOEXCEPT` /
+  `BOOST_NOEXCEPT_IF`, which the headers use widely. It also still contains
+  `BOOST_UNITS_*` entries copied from Boost.Units.
+
 ## Git workflow
 
 - `develop` is the integration branch and `master` is the release branch.
