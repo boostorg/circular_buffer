@@ -47,6 +47,6 @@ add_executable(main main.cpp)
 target_link_libraries(main Boost::circular_buffer)
 
 enable_testing()
-add_test(main main)
+add_test(NAME main COMMAND main)
 
 add_custom_target(check VERBATIM COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure -C $<CONFIG>)
