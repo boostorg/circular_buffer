@@ -40,4 +40,5 @@ jobs:
     name: Run Boost.CI
     uses: boostorg/boost-ci/.github/workflows/reusable.yml@master
     with:
+      exclude_compiler: gcc-4.4
       exclude_cxxstd: ''
