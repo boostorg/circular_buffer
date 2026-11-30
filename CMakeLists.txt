@@ -12,16 +12,42 @@ add_library(Boost::circular_buffer ALIAS boost_circular_buffer)
 
 target_include_directories(boost_circular_buffer INTERFACE include)
 
-target_link_libraries(boost_circular_buffer
-  INTERFACE
-    Boost::assert
-    Boost::concept_check
-    Boost::config
-    Boost::core
-    Boost::move
-    Boost::throw_exception
-    Boost::type_traits
-)
+# Self-contained cmake build
+
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+
+  message(STATUS "Using CMake version ${CMAKE_VERSION}")
+
+  set(Boost_DEBUG ON)
+  find_package(Boost 1.85 CONFIG REQUIRED)
+
+  if(BUILD_TESTING)
+
+    # --error-exitcode makes a test fail on any valgrind error, including definite leaks.
+    # (must be set before CTest include)
+    set(MEMORYCHECK_COMMAND_OPTIONS "--error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite --track-origins=yes")
+
+    include(CTest)
+
+    # check - run the unit tests
+
+    add_custom_target(check
+      COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure "$<$<BOOL:$<CONFIG>>:-C;$<CONFIG>>"
+      COMMAND_EXPAND_LISTS)
+    add_dependencies(check tests)
+
+    # check-valgrind - run the unit tests with valgrind
+
+    if(MEMORYCHECK_COMMAND)
+      add_custom_target(check-valgrind
+        COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure -T memcheck "$<$<BOOL:$<CONFIG>>:-C;$<CONFIG>>"
+        COMMAND_EXPAND_LISTS)
+      add_dependencies(check-valgrind tests)
+    endif()
+
+  endif()
+
+endif()
 
 if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/CMakeLists.txt")
 
