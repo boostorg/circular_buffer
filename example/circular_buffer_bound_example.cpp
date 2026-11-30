@@ -121,10 +121,10 @@ public:
     }
 };
 
-/*`Create a first-int first-out test of the bound_buffer.
-Include a call to boost::progress_timer
+/*`Create a first-in first-out test of the bounded_buffer.
+Include a call to boost::timer::auto_cpu_timer
 
-[@http://www.boost.org/doc/libs/1_53_0/libs/timer/doc/cpu_timers.html CPU timer]
+[@boost:libs/timer/doc/cpu_timers.html CPU timer]
 
 */
 template<class Buffer>
