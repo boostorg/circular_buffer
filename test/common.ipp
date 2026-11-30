@@ -172,15 +172,15 @@ private:
        pointer_(void* p) : hidden_ptr_(static_cast<U*>(p)) {}
        difference_type operator-(const const_pointer_<U>& rhs) const { return hidden_ptr_ - rhs.hidden_ptr_; }
        difference_type operator-(pointer_ rhs) const { return hidden_ptr_ - rhs.hidden_ptr_; }
-       pointer_ operator-(size_type rhs) const { return hidden_ptr_ - rhs; }
+       pointer_ operator-(difference_type rhs) const { return hidden_ptr_ - rhs; }
        bool operator == (pointer_ rhs) const { return hidden_ptr_ == rhs.hidden_ptr_; }
        bool operator != (pointer_ rhs) const { return hidden_ptr_ != rhs.hidden_ptr_; }
        bool operator < (pointer_ rhs) const { return hidden_ptr_ < rhs.hidden_ptr_; }
        bool operator >= (pointer_ rhs) const { return hidden_ptr_ >= rhs.hidden_ptr_; }
        pointer_& operator++() { ++hidden_ptr_; return *this; }
        pointer_& operator--() { --hidden_ptr_; return *this; }
-       pointer_& operator+=(size_type s) { hidden_ptr_ += s; return *this; }
-       pointer_ operator+(size_type s) const { return hidden_ptr_ + s; }
+       pointer_& operator+=(difference_type s) { hidden_ptr_ += s; return *this; }
+       pointer_ operator+(difference_type s) const { return hidden_ptr_ + s; }
        pointer_ operator++(int) { pointer_ p = *this; ++hidden_ptr_; return p; }
        pointer_ operator--(int) { pointer_ p = *this; --hidden_ptr_; return p; }
        U& operator*() const { return *hidden_ptr_; }
@@ -196,15 +196,15 @@ private:
        const_pointer_(const void* p) : hidden_ptr_(static_cast<const U*>(p)) {}
        difference_type operator-(pointer_<U> rhs) const { return hidden_ptr_ - rhs.hidden_ptr_; }
        difference_type operator-(const_pointer_ rhs) const { return hidden_ptr_ - rhs.hidden_ptr_; }
-       const_pointer_ operator-(size_type rhs) const { return hidden_ptr_ - rhs; }
+       const_pointer_ operator-(difference_type rhs) const { return hidden_ptr_ - rhs; }
        bool operator == (const_pointer_ rhs) const { return hidden_ptr_ == rhs.hidden_ptr_; }
        bool operator != (const_pointer_ rhs) const { return hidden_ptr_ != rhs.hidden_ptr_; }
        bool operator < (const_pointer_ rhs) const { return hidden_ptr_ < rhs.hidden_ptr_; }
        bool operator >= (const_pointer_ rhs) const { return hidden_ptr_ >= rhs.hidden_ptr_; }
        const_pointer_& operator++() { ++hidden_ptr_; return *this; }
        const_pointer_& operator--() { --hidden_ptr_; return *this; }
-       const_pointer_& operator+=(size_type s) { hidden_ptr_ += s; return hidden_ptr_; }
-       const_pointer_ operator+(size_type s) const { return hidden_ptr_ + s; }
+       const_pointer_& operator+=(difference_type s) { hidden_ptr_ += s; return *this; }
+       const_pointer_ operator+(difference_type s) const { return hidden_ptr_ + s; }
        const_pointer_ operator++(int) { const_pointer_ p = *this; ++hidden_ptr_; return p; }
        const_pointer_ operator--(int) { const_pointer_ p = *this; --hidden_ptr_; return p; }
        const U& operator*() const { return *hidden_ptr_; }
