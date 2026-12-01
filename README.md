@@ -23,7 +23,7 @@ constant-time insertion and removal at either end, and it works with the
 standard algorithms. Once its capacity is set, it doesn't allocate memory
 until you change the capacity yourself.
 
-![circular_buffer](doc/images/circular_buffer.png)
+![A circular buffer: items stored clockwise from begin() to end(), with free space beyond](doc/images/circular_buffer.svg)
 
 ```cpp
 #include <boost/circular_buffer.hpp>

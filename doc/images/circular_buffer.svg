@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" role="img" aria-labelledby="title desc">
+  <title id="title">circular_buffer</title>
+  <desc id="desc">A ring of storage: items 1 to n are stored from begin() clockwise up to end(); the remaining free space is filled as the buffer grows.</desc>
+  <style>
+    .item  { fill: #dbe7ff; stroke: #3b6fd8; stroke-width: 1.5; }
+    .free  { fill: none; stroke: #9aa4b2; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .edge  { stroke: #1f2937; stroke-width: 3; stroke-linecap: round; }
+    .itext { fill: #1e3a8a; font: 600 14px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .label { fill: #4b5563; font: 14px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .code  { fill: #1f2937; font: 600 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ptr   { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+    .grow  { stroke: #3b6fd8; stroke-width: 1.5; fill: none; stroke-dasharray: 3 3; }
+    .head      { fill: #1f2937; }
+    .head-grow { fill: #3b6fd8; }
+    @media (prefers-color-scheme: dark) {
+      .item  { fill: #1c2f57; stroke: #6c9cff; }
+      .free  { stroke: #6b7480; }
+      .edge  { stroke: #e5e7eb; }
+      .itext { fill: #dbe7ff; }
+      .label { fill: #a8b1bd; }
+      .code  { fill: #e5e7eb; }
+      .ptr   { stroke: #e5e7eb; }
+      .grow  { stroke: #6c9cff; }
+      .head      { fill: #e5e7eb; }
+      .head-grow { fill: #6c9cff; }
+    }
+  </style>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+    <marker id="head-grow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-grow" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+  <path class="free" d="M321.24,270 A140,140 0 0 1 78.76,130 L132.45,161 A78,78 0 0 0 267.55,239 Z"/>
+  <path class="item" d="M80.63,126.85 A140,140 0 0 1 135.36,75.82 L163.98,130.81 A78,78 0 0 0 133.49,159.25 Z"/>
+  <text class="itext" x="125.66" y="120.28" text-anchor="middle" dominant-baseline="central">item 1</text>
+  <path class="item" d="M141.94,72.61 A140,140 0 0 1 215.85,60.9 L208.83,122.5 A78,78 0 0 0 167.65,129.02 Z"/>
+  <text class="itext" x="182.95" y="92.34" text-anchor="middle" dominant-baseline="central">item 2</text>
+  <path class="item" d="M223.11,61.92 A140,140 0 0 1 339.36,186.58 L277.64,192.52 A78,78 0 0 0 212.87,123.07 Z"/>
+  <text class="itext" x="279.72" y="125.66" text-anchor="middle" dominant-baseline="central">…</text>
+  <path class="item" d="M339.87,193.89 A140,140 0 0 1 323.03,266.8 L268.55,237.22 A78,78 0 0 0 277.93,196.6 Z"/>
+  <text class="itext" x="306.21" y="224.52" text-anchor="middle" dominant-baseline="central">item n</text>
+  <line class="edge" x1="135.91" y1="163" x2="75.29" y2="128"/>
+  <line class="edge" x1="264.09" y1="237" x2="324.71" y2="272"/>
+  <line class="ptr" marker-end="url(#head)" x1="45.83" y1="68" x2="71.83" y2="126"/>
+  <text class="code" x="45.83" y="54" text-anchor="middle" dominant-baseline="central">begin()</text>
+  <line class="ptr" marker-end="url(#head)" x1="354.17" y1="332" x2="328.17" y2="274"/>
+  <text class="code" x="354.17" y="346" text-anchor="middle" dominant-baseline="central">end()</text>
+  <path class="grow" marker-end="url(#head-grow)" d="M272.94,281 A109.0,109.0 0 0 1 196.2,308.93"/>
+  <text class="label" x="235.96" y="322.31" text-anchor="middle" dominant-baseline="central">growth</text>
+  <text class="label" x="114.11" y="267.11" text-anchor="middle" dominant-baseline="central">free space</text>
+</svg>
