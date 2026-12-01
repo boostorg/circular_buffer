@@ -72,7 +72,7 @@ doxygen autodoc
       # BOOST_DEDUCED_TYPENAME will be replaced by "typename",
       # BOOST_CONSTEXPR will be replaced by "constexpr".
       <doxygen:param>EXCLUDE_SYMBOLS=*_throws
-      # <doxygen:param>IMAGE_PATH="../images" # for circular_buffer.png
+      # <doxygen:param>IMAGE_PATH="../images" # for circular_buffer.svg
       #  See autodoxywarnings.log to check this is correct.
 
       # The syntax hoops to jump through are 'interesting' for more than one PREDEFINED,
