@@ -85,9 +85,15 @@ build.jam                      b2 project and dependency list
   `BOOST_RETHROW` and `boost::throw_exception`. The code must build with
   `BOOST_NO_EXCEPTIONS`.
 - **Trivially destructible fast paths**: `erase_begin(n)`, `erase_end(n)`,
-  `clear()` and the destructor take constant time for trivially destructible
-  `T`, because they dispatch on `has_trivial_destructor<value_type>` and no
-  destructors run. Preserve these complexity
+  `clear()` and the destructor take constant time when `T` is trivially
+  destructible and the allocator doesn't need `destroy()` calls. They dispatch
+  on the private `trivial_erase` type: `has_trivial_destructor<value_type>`
+  and `circular_buffer_trivial_destroy<Alloc>` (in `circular_buffer_fwd.hpp`).
+  The latter is true only for the default allocator
+  (`circular_buffer_default_allocator<T>::type`), and users specialize it to
+  opt in for other allocators. The fast path skips the allocator's `destroy()`
+  as well as the destructor, so it is opt-in for any non-default allocator.
+  Debug mode always takes the slow path. Preserve these complexity
   guarantees, since they are documented.
 
 ## Conventions
@@ -202,7 +208,7 @@ to `boost-root/doc/html/circular_buffer.html`.
 | Stage | Tool | Source |
 |---|---|---|
 | Narrative | Quickbook 1.6 | `doc/circular_buffer.qbk` |
-| API reference | Doxygen, then BoostBook | `/*! */` comments in `circular_buffer.hpp`, `base.hpp`, `space_optimized.hpp` (emitted as `autodoc.xml`) |
+| API reference | Doxygen, then BoostBook | `/*! */` comments in `circular_buffer.hpp`, `circular_buffer_fwd.hpp`, `base.hpp`, `space_optimized.hpp` (emitted as `autodoc.xml`) |
 | Index | AutoIndex | `doc/circular_buffer.idx` |
 | Rendering | BoostBook XSL (xsltproc; FOP for PDF) | the combined DocBook |
 
