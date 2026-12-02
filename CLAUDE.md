@@ -62,8 +62,11 @@ build.jam                      b2 project and dependency list
 - **Debug mode**: `BOOST_CB_ENABLE_DEBUG=1` makes iterators derive from
   `debug_iterator_base` and register with the container, so invalidated
   iterators are caught by `BOOST_CB_ASSERT`. It is off by default. Some
-  behaviour differs between modes: for example, `constant_erase_test` and
-  `soft_iterator_invalidation` only make sense with debug off.
+  behaviour differs between modes. For example, `soft_iterator_invalidation`
+  only makes sense with debug off, and debug mode overwrites erased memory, so
+  `constant_erase_test` skips its checks of erased memory when debug is on.
+  For checks like these, `test.hpp` provides `CB_TEST_DEBUG_ONLY(expr)` and
+  `CB_TEST_DEBUG_EXCLUDE(expr)`.
 - **Internal macros**: `BOOST_CB_ASSERT`, `BOOST_CB_IS_CONVERTIBLE` and
   `BOOST_CB_ASSERT_TEMPLATED_ITERATOR_CONSTRUCTORS` are defined in
   `circular_buffer.hpp` and `#undef`'d at its end. As a result, the
@@ -81,9 +84,16 @@ build.jam                      b2 project and dependency list
 - **Exceptions** use `BOOST_TRY` / `BOOST_CATCH(...)` / `BOOST_CATCH_END` /
   `BOOST_RETHROW` and `boost::throw_exception`. The code must build with
   `BOOST_NO_EXCEPTIONS`.
-- **Scalar fast paths**: `erase_begin(n)`, `erase_end(n)` and `clear()` take
-  constant time for scalar `T`, because they dispatch on `is_scalar<value_type>`
-  and no destructors run. Preserve these complexity
+- **Trivially destructible fast paths**: `erase_begin(n)`, `erase_end(n)`,
+  `clear()` and the destructor take constant time when `T` is trivially
+  destructible and the allocator doesn't need `destroy()` calls. They dispatch
+  on the private `trivial_erase` type: `has_trivial_destructor<value_type>`
+  and `circular_buffer_trivial_destroy<Alloc>` (in `circular_buffer_fwd.hpp`).
+  The latter is true only for the default allocator
+  (`circular_buffer_default_allocator<T>::type`), and users specialize it to
+  opt in for other allocators. The fast path skips the allocator's `destroy()`
+  as well as the destructor, so it is opt-in for any non-default allocator.
+  Debug mode always takes the slow path. Preserve these complexity
   guarantees, since they are documented.
 
 ## Conventions
@@ -172,15 +182,13 @@ copy):
 INC="-Iinclude $(for d in $BOOST/libs/*/include; do case $d in *circular_buffer*) ;; *) printf -- '-isystem %s ' $d;; esac; done)"
 for std in c++03 c++11; do
   for dbg in 0 1; do
-    for t in base_test space_optimized_test; do
+    for t in base_test space_optimized_test constant_erase_test; do
       g++ -std=$std -Wall -Wextra -DBOOST_CB_ENABLE_DEBUG=$dbg $INC test/$t.cpp -o /tmp/$t && /tmp/$t || echo "FAIL $t $std dbg=$dbg"
     done
   done
 done
 # debug-off only:
-for t in soft_iterator_invalidation constant_erase_test; do
-  g++ -std=c++11 $INC test/$t.cpp -o /tmp/$t && /tmp/$t || echo "FAIL $t"
-done
+g++ -std=c++11 $INC test/soft_iterator_invalidation.cpp -o /tmp/sii && /tmp/sii || echo "FAIL soft_iterator_invalidation"
 ```
 
 `bounded_buffer_comparison.cpp` and `circular_buffer_bound_example.cpp` need
@@ -200,7 +208,7 @@ to `boost-root/doc/html/circular_buffer.html`.
 | Stage | Tool | Source |
 |---|---|---|
 | Narrative | Quickbook 1.6 | `doc/circular_buffer.qbk` |
-| API reference | Doxygen, then BoostBook | `/*! */` comments in `circular_buffer.hpp`, `base.hpp`, `space_optimized.hpp` (emitted as `autodoc.xml`) |
+| API reference | Doxygen, then BoostBook | `/*! */` comments in `circular_buffer.hpp`, `circular_buffer_fwd.hpp`, `base.hpp`, `space_optimized.hpp` (emitted as `autodoc.xml`) |
 | Index | AutoIndex | `doc/circular_buffer.idx` |
 | Rendering | BoostBook XSL (xsltproc; FOP for PDF) | the combined DocBook |
 

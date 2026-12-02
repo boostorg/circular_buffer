@@ -27,4 +27,5 @@ run base_test.cpp : : : <define>"BOOST_CB_ENABLE_DEBUG=1" : base_test_dbg ;
 run space_optimized_test.cpp : : : <define>"BOOST_CB_ENABLE_DEBUG=1" : space_optimized_test_dbg ;
 run soft_iterator_invalidation.cpp ;
 run constant_erase_test.cpp ;
+run constant_erase_test.cpp : : : <define>"BOOST_CB_ENABLE_DEBUG=1" : constant_erase_test_dbg ;
 compile bounded_buffer_comparison.cpp : <threading>multi <library>/boost/thread//boost_thread <library>/boost/timer//boost_timer ;
