@@ -1189,7 +1189,8 @@ public:
              Invalidates all iterators pointing to the <code>circular_buffer</code> (including iterators equal to
              <code>end()</code>).
         \par Complexity
-             Constant (in the size of the <code>circular_buffer</code>) for scalar types; linear for other types.
+             Constant (in the size of the <code>circular_buffer</code>) for trivially destructible types; linear for
+             other types.
         \sa <code>clear()</code>
     */
     ~circular_buffer() BOOST_NOEXCEPT {
@@ -2251,7 +2252,7 @@ public:
         return iterator(this, last.m_it);
     }
 
-    //! Remove first <code>n</code> elements (with constant complexity for scalar types).
+    //! Remove first <code>n</code> elements (with constant complexity for trivially destructible types).
     /*!
         \pre <code>n \<= size()</code>
         \post The <code>n</code> elements at the beginning of the <code>circular_buffer</code> will be removed.
@@ -2259,16 +2260,16 @@ public:
         \throws <a href="circular_buffer/implementation.html#circular_buffer.implementation.exceptions_of_move_if_noexcept_t">Exceptions of move_if_noexcept(T&)</a>.
         \par Exception Safety
              Basic; no-throw if the operation in the <i>Throws</i> section does not throw anything. (I.e. no throw in
-             case of scalars.)
+             case of trivially destructible types.)
         \par Iterator Invalidation
              Invalidates iterators pointing to the first <code>n</code> erased elements.
         \par Complexity
-             Constant (in <code>n</code>) for scalar types; linear for other types.
-        \note This method has been specially designed for types which do not require an explicit destructruction (e.g.
-              integer, float or a pointer). For these scalar types a call to a destructor is not required which makes
-              it possible to implement the "erase from beginning" operation with a constant complexity. For non-sacalar
-              types the complexity is linear (hence the explicit destruction is needed) and the implementation is
-              actually equivalent to
+             Constant (in <code>n</code>) for trivially destructible types; linear for other types.
+        \note This method has been specially designed for types which do not require an explicit destruction (e.g.
+              integer, float, a pointer or a class with a trivial destructor). For these trivially destructible types
+              a call to a destructor is not required which makes it possible to implement the "erase from beginning"
+              operation with a constant complexity. For other types the complexity is linear (hence the explicit
+              destruction is needed) and the implementation is actually equivalent to
               <code>\link circular_buffer::rerase(iterator, iterator) rerase(begin(), begin() + n)\endlink</code>.
         \sa <code>erase(iterator)</code>, <code>erase(iterator, iterator)</code>,
             <code>rerase(iterator)</code>, <code>rerase(iterator, iterator)</code>,
@@ -2283,7 +2284,7 @@ public:
 #endif
     }
 
-    //! Remove last <code>n</code> elements (with constant complexity for scalar types).
+    //! Remove last <code>n</code> elements (with constant complexity for trivially destructible types).
     /*!
         \pre <code>n \<= size()</code>
         \post The <code>n</code> elements at the end of the <code>circular_buffer</code> will be removed.
@@ -2291,16 +2292,16 @@ public:
         \throws <a href="circular_buffer/implementation.html#circular_buffer.implementation.exceptions_of_move_if_noexcept_t">Exceptions of move_if_noexcept(T&)</a>.
         \par Exception Safety
              Basic; no-throw if the operation in the <i>Throws</i> section does not throw anything. (I.e. no throw in
-             case of scalars.)
+             case of trivially destructible types.)
         \par Iterator Invalidation
              Invalidates iterators pointing to the last <code>n</code> erased elements.
         \par Complexity
-             Constant (in <code>n</code>) for scalar types; linear for other types.
-        \note This method has been specially designed for types which do not require an explicit destructruction (e.g.
-              integer, float or a pointer). For these scalar types a call to a destructor is not required which makes
-              it possible to implement the "erase from end" operation with a constant complexity. For non-sacalar
-              types the complexity is linear (hence the explicit destruction is needed) and the implementation is
-              actually equivalent to
+             Constant (in <code>n</code>) for trivially destructible types; linear for other types.
+        \note This method has been specially designed for types which do not require an explicit destruction (e.g.
+              integer, float, a pointer or a class with a trivial destructor). For these trivially destructible types
+              a call to a destructor is not required which makes it possible to implement the "erase from end"
+              operation with a constant complexity. For other types the complexity is linear (hence the explicit
+              destruction is needed) and the implementation is actually equivalent to
               <code>\link circular_buffer::erase(iterator, iterator) erase(end() - n, end())\endlink</code>.
         \sa <code>erase(iterator)</code>, <code>erase(iterator, iterator)</code>,
             <code>rerase(iterator)</code>, <code>rerase(iterator, iterator)</code>,
@@ -2325,7 +2326,8 @@ public:
              Invalidates all iterators pointing to the <code>circular_buffer</code> (except iterators equal to
              <code>end()</code>).
         \par Complexity
-             Constant (in the size of the <code>circular_buffer</code>) for scalar types; linear for other types.
+             Constant (in the size of the <code>circular_buffer</code>) for trivially destructible types; linear for
+             other types.
         \sa <code>~circular_buffer()</code>, <code>erase(iterator)</code>, <code>erase(iterator, iterator)</code>,
             <code>rerase(iterator)</code>, <code>rerase(iterator, iterator)</code>,
             <code>erase_begin(size_type)</code>, <code>erase_end(size_type)</code>

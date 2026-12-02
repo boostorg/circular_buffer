@@ -81,9 +81,10 @@ build.jam                      b2 project and dependency list
 - **Exceptions** use `BOOST_TRY` / `BOOST_CATCH(...)` / `BOOST_CATCH_END` /
   `BOOST_RETHROW` and `boost::throw_exception`. The code must build with
   `BOOST_NO_EXCEPTIONS`.
-- **Scalar fast paths**: `erase_begin(n)`, `erase_end(n)` and `clear()` take
-  constant time for scalar `T`, because they dispatch on `is_scalar<value_type>`
-  and no destructors run. Preserve these complexity
+- **Trivially destructible fast paths**: `erase_begin(n)`, `erase_end(n)`,
+  `clear()` and the destructor take constant time for trivially destructible
+  `T`, because they dispatch on `has_trivial_destructor<value_type>` and no
+  destructors run. Preserve these complexity
   guarantees, since they are documented.
 
 ## Conventions
