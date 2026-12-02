@@ -11,6 +11,10 @@
 int MyInteger::ms_exception_trigger = 0;
 int InstanceCounter::ms_count = 0;
 
+// Erasing a trivially destructible element leaves its memory untouched, so the old value can still be read
+// through a pointer. Debug mode (BOOST_CB_ENABLE_DEBUG) overwrites erased memory, so those checks use
+// CB_TEST_DEBUG_EXCLUDE.
+
 void erase_begin_test() {
 
     circular_buffer<int> cb1(5);
@@ -32,9 +36,9 @@ void erase_begin_test() {
 
     cb1.erase_begin(3);
     BOOST_TEST(cb1.empty());
-    BOOST_TEST(*p == 2);
-    BOOST_TEST(*(p + 1) == 3);
-    BOOST_TEST(*(p + 2) == 4);
+    CB_TEST_DEBUG_EXCLUDE(*p == 2);
+    CB_TEST_DEBUG_EXCLUDE(*(p + 1) == 3);
+    CB_TEST_DEBUG_EXCLUDE(*(p + 2) == 4);
 
     cb1.push_back(10);
     cb1.push_back(11);
@@ -82,11 +86,11 @@ void erase_begin_test() {
     circular_buffer<MyDefaultConstructible>::pointer p4 = &cb4[0];
     cb4.erase_begin(5);
     BOOST_TEST(cb4.empty());
-    BOOST_TEST(p4->m_n == 2);
-    BOOST_TEST((p4 + 1)->m_n == 3);
-    BOOST_TEST((p4 + 2)->m_n == 4);
-    BOOST_TEST((p4 + 3)->m_n == 5);
-    BOOST_TEST((p4 - 1)->m_n == 6);
+    CB_TEST_DEBUG_EXCLUDE(p4->m_n == 2);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 1)->m_n == 3);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 2)->m_n == 4);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 3)->m_n == 5);
+    CB_TEST_DEBUG_EXCLUDE((p4 - 1)->m_n == 6);
 
     cb4.push_back(10);
     cb4.push_back(11);
@@ -116,9 +120,9 @@ void erase_end_test() {
 
     cb1.erase_end(3);
     BOOST_TEST(cb1.empty());
-    BOOST_TEST(*p == 5);
-    BOOST_TEST(*(p - 1) == 4);
-    BOOST_TEST(*(p - 2) == 3);
+    CB_TEST_DEBUG_EXCLUDE(*p == 5);
+    CB_TEST_DEBUG_EXCLUDE(*(p - 1) == 4);
+    CB_TEST_DEBUG_EXCLUDE(*(p - 2) == 3);
 
     cb1.push_back(10);
     cb1.push_back(11);
@@ -166,11 +170,11 @@ void erase_end_test() {
 
     cb4.erase_end(5);
     BOOST_TEST(cb4.empty());
-    BOOST_TEST(p4->m_n == 2);
-    BOOST_TEST((p4 + 1)->m_n == 3);
-    BOOST_TEST((p4 + 2)->m_n == 4);
-    BOOST_TEST((p4 + 3)->m_n == 5);
-    BOOST_TEST((p4 - 1)->m_n == 6);
+    CB_TEST_DEBUG_EXCLUDE(p4->m_n == 2);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 1)->m_n == 3);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 2)->m_n == 4);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 3)->m_n == 5);
+    CB_TEST_DEBUG_EXCLUDE((p4 - 1)->m_n == 6);
 
     cb4.push_back(10);
     cb4.push_back(11);
@@ -194,11 +198,11 @@ void clear_test() {
     cb1.clear();
 
     BOOST_TEST(cb1.empty());
-    BOOST_TEST(*p == 2);
-    BOOST_TEST(*(p + 1) == 3);
-    BOOST_TEST(*(p + 2) == 4);
-    BOOST_TEST(*(p + 3) == 5);
-    BOOST_TEST(*(p - 1) == 6);
+    CB_TEST_DEBUG_EXCLUDE(*p == 2);
+    CB_TEST_DEBUG_EXCLUDE(*(p + 1) == 3);
+    CB_TEST_DEBUG_EXCLUDE(*(p + 2) == 4);
+    CB_TEST_DEBUG_EXCLUDE(*(p + 3) == 5);
+    CB_TEST_DEBUG_EXCLUDE(*(p - 1) == 6);
 
     circular_buffer<InstanceCounter> cb2(5, InstanceCounter());
 
@@ -234,11 +238,11 @@ void clear_test() {
     cb4.clear();
 
     BOOST_TEST(cb4.empty());
-    BOOST_TEST(p4->m_n == 2);
-    BOOST_TEST((p4 + 1)->m_n == 3);
-    BOOST_TEST((p4 + 2)->m_n == 4);
-    BOOST_TEST((p4 + 3)->m_n == 5);
-    BOOST_TEST((p4 - 1)->m_n == 6);
+    CB_TEST_DEBUG_EXCLUDE(p4->m_n == 2);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 1)->m_n == 3);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 2)->m_n == 4);
+    CB_TEST_DEBUG_EXCLUDE((p4 + 3)->m_n == 5);
+    CB_TEST_DEBUG_EXCLUDE((p4 - 1)->m_n == 6);
 }
 
 // test main
