@@ -8,8 +8,7 @@
 // License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
 // http://www.boost.org/LICENSE_1_0.txt)
 
-// Include the main header before this file's guard so it can include this file
-// while the internal configuration macros are still defined.
+// Via main circular_buffer include
 #if !defined(BOOST_CIRCULAR_BUFFER_HPP)
 #include <boost/circular_buffer.hpp>
 #endif
