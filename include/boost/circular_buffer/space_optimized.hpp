@@ -8,6 +8,11 @@
 // License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
 // http://www.boost.org/LICENSE_1_0.txt)
 
+// Via main circular_buffer include
+#if !defined(BOOST_CIRCULAR_BUFFER_HPP)
+#include <boost/circular_buffer.hpp>
+#endif
+
 #if !defined(BOOST_CIRCULAR_BUFFER_SPACE_OPTIMIZED_HPP)
 #define BOOST_CIRCULAR_BUFFER_SPACE_OPTIMIZED_HPP
 
