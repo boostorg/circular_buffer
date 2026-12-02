@@ -473,6 +473,17 @@ Pull requests are welcome at [@https://github.com/boostorg/circular_buffer boost
 
 [section:release Release Notes]
 
+[h4 Boost 1.94]
+
+* `erase_begin(size_type)`, `erase_end(size_type)`, `clear()` and the destructor now have constant complexity for
+  all trivially destructible types, not only scalars (`has_trivial_destructor` instead of `is_scalar`).
+* The constant-time path skips the allocator's `destroy()` as well as the destructor, so it is now only used with
+  the default allocator. With any other allocator each element is destroyed through the allocator, so an allocator
+  with its own `destroy()` sees every call; for scalars this makes these operations linear where they were constant.
+  Specialize `boost::circular_buffer_trivial_destroy<Alloc>` to derive from `boost::true_type` to use the
+  constant-time path with an allocator that does not need `destroy()` calls for trivially destructible elements.
+* Added `boost::circular_buffer_default_allocator<T>::type`, the allocator used when none is specified.
+
 [h4 Boost 1.91]
 
 * Avoided a GCC 4.x warning about calling `memset` with a constant size of zero.

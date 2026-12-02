@@ -7,6 +7,10 @@
 // http://www.boost.org/LICENSE_1_0.txt)
 
 #include "test.hpp"
+#include <boost/static_assert.hpp>
+#include <memory>
+#include <new>
+#include <utility>
 
 int MyInteger::ms_exception_trigger = 0;
 int InstanceCounter::ms_count = 0;
@@ -245,11 +249,127 @@ void clear_test() {
     CB_TEST_DEBUG_EXCLUDE((p4 - 1)->m_n == 6);
 }
 
+// An allocator with its own construct() and destroy(), which counts the calls.
+int g_constructs = 0;
+int g_destroys = 0;
+
+template <class T>
+class counting_allocator : public std::allocator<T> {
+public:
+    typedef T value_type;
+    template <class U> struct rebind { typedef counting_allocator<U> other; };
+    counting_allocator() {}
+    template <class U> counting_allocator(const counting_allocator<U>&) {}
+#if !defined(BOOST_NO_CXX11_ALLOCATOR) && !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) && \
+    !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+    template <class U, class... Args>
+    void construct(U* p, Args&&... args) {
+        ++g_constructs;
+        ::new (static_cast<void*>(p)) U(std::forward<Args>(args)...);
+    }
+    template <class U>
+    void destroy(U* p) {
+        ++g_destroys;
+        p->~U();
+    }
+#endif
+};
+
+// The same allocator, opted in to skipping destroy() for trivially destructible elements.
+template <class T>
+class opt_in_allocator : public counting_allocator<T> {
+public:
+    template <class U> struct rebind { typedef opt_in_allocator<U> other; };
+    opt_in_allocator() {}
+    template <class U> opt_in_allocator(const opt_in_allocator<U>&) {}
+};
+
+namespace boost {
+template <class T>
+struct circular_buffer_trivial_destroy<opt_in_allocator<T> > : true_type {};
+} // namespace boost
+
+// Only the default allocator, or an allocator that opts in, may skip destroy().
+BOOST_STATIC_ASSERT(circular_buffer_trivial_destroy<std::allocator<int> >::value);
+BOOST_STATIC_ASSERT(circular_buffer_trivial_destroy<circular_buffer_default_allocator<int>::type>::value);
+BOOST_STATIC_ASSERT(!circular_buffer_trivial_destroy<counting_allocator<int> >::value);
+BOOST_STATIC_ASSERT(circular_buffer_trivial_destroy<opt_in_allocator<int> >::value);
+
+// Count the allocator's destroy() calls for erase_begin(), erase_end(), clear() and the destructor. When
+// "skipped" is true they take the constant-time path, which does not call destroy(), except in debug mode, which
+// always destroys each element.
+template <class T, class Alloc>
+void check_allocator_destroy(bool skipped) {
+    const bool fast = skipped && !BOOST_CB_ENABLE_DEBUG;
+    g_constructs = g_destroys = 0;
+    {
+        circular_buffer<T, Alloc> cb(8);
+        for (int i = 0; i < 8; ++i)
+            cb.push_back(T(i));
+        BOOST_TEST_EQ(g_constructs, 8);
+
+        int before = g_destroys;
+        cb.erase_begin(2);
+        BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 2);
+
+        before = g_destroys;
+        cb.erase_end(1);
+        BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 1);
+
+        before = g_destroys;
+        cb.pop_front(); // Always destroys the element.
+        BOOST_TEST_EQ(g_destroys - before, 1);
+
+        before = g_destroys;
+        cb.clear();
+        BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 4);
+
+        for (int i = 0; i < 3; ++i)
+            cb.push_back(T(i));
+    }
+    BOOST_TEST_EQ(g_destroys, fast ? 1 : g_constructs); // Destructor: 3 more, unless skipped.
+}
+
+// Every element constructed through the allocator is destroyed through it.
+template <class T, class Alloc>
+void check_space_optimized_allocator_destroy() {
+    g_constructs = g_destroys = 0;
+    {
+        circular_buffer_space_optimized<T, Alloc> cb(8);
+        for (int i = 0; i < 12; ++i)
+            cb.push_back(T(i));
+        cb.erase(cb.begin(), cb.begin() + 2);
+        cb.erase(cb.end() - 1, cb.end());
+        cb.clear();
+        for (int i = 0; i < 3; ++i)
+            cb.push_back(T(i));
+    }
+    BOOST_TEST(g_constructs > 0);
+    BOOST_TEST_EQ(g_constructs, g_destroys);
+}
+
+void allocator_destroy_test() {
+#if !defined(BOOST_NO_CXX11_ALLOCATOR) && !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) && \
+    !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+    // A custom allocator sees every destroy, even for trivially destructible types.
+    check_allocator_destroy<int, counting_allocator<int> >(false);
+    check_allocator_destroy<MyDefaultConstructible, counting_allocator<MyDefaultConstructible> >(false);
+    check_space_optimized_allocator_destroy<int, counting_allocator<int> >();
+    check_space_optimized_allocator_destroy<MyDefaultConstructible, counting_allocator<MyDefaultConstructible> >();
+
+    // An opted-in allocator skips destroy() for trivially destructible types only.
+    check_allocator_destroy<int, opt_in_allocator<int> >(true);
+    check_allocator_destroy<MyDefaultConstructible, opt_in_allocator<MyDefaultConstructible> >(true);
+    check_allocator_destroy<MyInteger, opt_in_allocator<MyInteger> >(false);
+#endif
+}
+
 // test main
 int main()
 {
     erase_begin_test();
     erase_end_test();
     clear_test();
+    allocator_destroy_test();
     return boost::report_errors();
 }
