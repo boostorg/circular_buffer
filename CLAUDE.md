@@ -62,8 +62,11 @@ build.jam                      b2 project and dependency list
 - **Debug mode**: `BOOST_CB_ENABLE_DEBUG=1` makes iterators derive from
   `debug_iterator_base` and register with the container, so invalidated
   iterators are caught by `BOOST_CB_ASSERT`. It is off by default. Some
-  behaviour differs between modes: for example, `constant_erase_test` and
-  `soft_iterator_invalidation` only make sense with debug off.
+  behaviour differs between modes. For example, `soft_iterator_invalidation`
+  only makes sense with debug off, and debug mode overwrites erased memory, so
+  `constant_erase_test` skips its checks of erased memory when debug is on.
+  For checks like these, `test.hpp` provides `CB_TEST_DEBUG_ONLY(expr)` and
+  `CB_TEST_DEBUG_EXCLUDE(expr)`.
 - **Internal macros**: `BOOST_CB_ASSERT`, `BOOST_CB_IS_CONVERTIBLE` and
   `BOOST_CB_ASSERT_TEMPLATED_ITERATOR_CONSTRUCTORS` are defined in
   `circular_buffer.hpp` and `#undef`'d at its end. As a result, the
@@ -173,15 +176,13 @@ copy):
 INC="-Iinclude $(for d in $BOOST/libs/*/include; do case $d in *circular_buffer*) ;; *) printf -- '-isystem %s ' $d;; esac; done)"
 for std in c++03 c++11; do
   for dbg in 0 1; do
-    for t in base_test space_optimized_test; do
+    for t in base_test space_optimized_test constant_erase_test; do
       g++ -std=$std -Wall -Wextra -DBOOST_CB_ENABLE_DEBUG=$dbg $INC test/$t.cpp -o /tmp/$t && /tmp/$t || echo "FAIL $t $std dbg=$dbg"
     done
   done
 done
 # debug-off only:
-for t in soft_iterator_invalidation constant_erase_test; do
-  g++ -std=c++11 $INC test/$t.cpp -o /tmp/$t && /tmp/$t || echo "FAIL $t"
-done
+g++ -std=c++11 $INC test/soft_iterator_invalidation.cpp -o /tmp/sii && /tmp/sii || echo "FAIL soft_iterator_invalidation"
 ```
 
 `bounded_buffer_comparison.cpp` and `circular_buffer_bound_example.cpp` need

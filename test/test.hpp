@@ -24,6 +24,17 @@
     #include <exception>
 #endif
 
+// Checks that only hold with or without debug support (BOOST_CB_ENABLE_DEBUG). When a check is disabled, its
+// expression is still named in an unevaluated sizeof, so variables used only by the check don't trigger
+// unused-variable warnings.
+#if BOOST_CB_ENABLE_DEBUG
+    #define CB_TEST_DEBUG_ONLY(expr) BOOST_TEST(expr)
+    #define CB_TEST_DEBUG_EXCLUDE(expr) ((void)sizeof(expr))
+#else
+    #define CB_TEST_DEBUG_ONLY(expr) ((void)sizeof(expr))
+    #define CB_TEST_DEBUG_EXCLUDE(expr) BOOST_TEST(expr)
+#endif
+
 // Integer (substitute for int) - more appropriate for testing
 class MyInteger {
 private:
