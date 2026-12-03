@@ -23,6 +23,28 @@
 #if !defined(BOOST_NO_EXCEPTIONS)
     #include <exception>
 #endif
+#if defined(_MSC_VER) && defined(_DEBUG)
+    #include <crtdbg.h>
+    #include <stdlib.h>
+#endif
+
+#if defined(_MSC_VER) && defined(_DEBUG)
+namespace {
+
+// Report CRT asserts and errors on stderr instead of in a dialog, which hangs an unattended
+// test until it times out and hides the message.
+struct cb_no_crt_dialogs {
+    cb_no_crt_dialogs() {
+        _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
+        _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+        _CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_FILE);
+        _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
+        _set_abort_behavior(0, _CALL_REPORTFAULT);
+    }
+} cb_no_crt_dialogs_instance;
+
+} // namespace
+#endif
 
 // Integer (substitute for int) - more appropriate for testing
 class MyInteger {
