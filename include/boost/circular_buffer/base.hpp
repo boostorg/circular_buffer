@@ -22,7 +22,9 @@
 #include <boost/concept_check.hpp>
 #include <boost/limits.hpp>
 #include <boost/core/allocator_access.hpp>
+#include <boost/core/addressof.hpp>
 #include <boost/core/empty_value.hpp>
+#include <boost/core/pointer_traits.hpp>
 #include <boost/type_traits/is_stateless.hpp>
 #include <boost/type_traits/is_integral.hpp>
 #include <boost/type_traits/is_scalar.hpp>
@@ -33,6 +35,7 @@
 #include <boost/move/adl_move_swap.hpp>
 #include <boost/move/move.hpp>
 #include <algorithm>
+#include <functional>
 #include <iterator>
 #include <utility>
 #include <deque>
@@ -918,8 +921,14 @@ public:
     */
     void resize(size_type new_size, param_value_type item = value_type()) {
         if (new_size > size()) {
-            if (new_size > capacity())
+            if (new_size > capacity()) {
+                if (is_stored(item)) {
+                    value_type copy(item); // set_capacity() frees the storage that item is in
+                    resize(new_size, copy);
+                    return;
+                }
                 set_capacity(new_size);
+            }
             insert(end(), new_size - size(), item);
         } else {
             iterator e = end();
@@ -993,8 +1002,14 @@ public:
     */
     void rresize(size_type new_size, param_value_type item = value_type()) {
         if (new_size > size()) {
-            if (new_size > capacity())
+            if (new_size > capacity()) {
+                if (is_stored(item)) {
+                    value_type copy(item); // set_capacity() frees the storage that item is in
+                    rresize(new_size, copy);
+                    return;
+                }
                 set_capacity(new_size);
+            }
             rinsert(begin(), new_size - size(), item);
         } else {
             rerase(begin(), end() - new_size);
@@ -1670,6 +1685,10 @@ public:
             <code>rinsert(iterator, InputIterator, InputIterator)</code>
     */
     iterator insert(iterator pos, param_value_type item) {
+        if (is_stored(item)) {
+            value_type copy(item); // the elements are moved before item is read
+            return insert(pos, copy);
+        }
         return insert_impl<param_value_type>(pos, item);
     }
 
@@ -1789,6 +1808,11 @@ public:
             return;
         if (n > copy)
             n = copy;
+        if (is_stored(item)) {
+            value_type item_copy(item); // the elements are moved before item is read
+            insert_n(pos, n, cb_details::item_wrapper<const_pointer, param_value_type>(item_copy));
+            return;
+        }
         insert_n(pos, n, cb_details::item_wrapper<const_pointer, param_value_type>(item));
     }
 
@@ -1925,6 +1949,10 @@ public:
             <code>insert(iterator, InputIterator, InputIterator)</code>
     */
     iterator rinsert(iterator pos, param_value_type item) {
+        if (is_stored(item)) {
+            value_type copy(item); // the elements are moved before item is read
+            return rinsert(pos, copy);
+        }
         return rinsert_impl<param_value_type>(pos, item);
     }
 
@@ -2034,6 +2062,11 @@ public:
     */
     void rinsert(iterator pos, size_type n, param_value_type item) {
         BOOST_CB_ASSERT(pos.is_valid(this)); // check for uninitialized or invalidated iterator
+        if (n != 0 && is_stored(item)) {
+            value_type copy(item); // the elements are moved before item is read
+            rinsert_n(pos, n, cb_details::item_wrapper<const_pointer, param_value_type>(copy));
+            return;
+        }
         rinsert_n(pos, n, cb_details::item_wrapper<const_pointer, param_value_type>(item));
     }
 
@@ -2333,6 +2366,16 @@ public:
     void clear() BOOST_NOEXCEPT {
         destroy_content();
         m_size = 0;
+    }
+
+protected:
+    /*! INTERNAL ONLY */
+    bool is_stored(param_value_type item) const BOOST_NOEXCEPT {
+        if (m_buff == 0)
+            return false;
+        std::less<const value_type*> less;
+        const value_type* p = boost::addressof(item);
+        return !less(p, boost::to_address(m_buff)) && less(p, boost::to_address(m_end));
     }
 
 private:

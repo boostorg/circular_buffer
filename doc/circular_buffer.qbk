@@ -473,6 +473,14 @@ Pull requests are welcome at [@https://github.com/boostorg/circular_buffer boost
 
 [section:release Release Notes]
 
+[h4 Boost 1.94]
+
+* `insert`, `rinsert`, `resize` and `rresize`, and `push_back` and `push_front` of
+  `circular_buffer_space_optimized`, now insert the value that `item` had at the time of the call when
+  `item` refers to an element of the same container, as `std::vector` does. Previously the elements were
+  moved, or the storage reallocated, before `item` was read, so a neighbouring value was inserted or freed
+  memory was read.
+
 [h4 Boost 1.91]
 
 * Avoided a GCC 4.x warning about calling `memset` with a constant size of zero.
