@@ -2442,6 +2442,69 @@ void check_containers_exception_specifications() {
 }
 
 // add common tests into a test suite
+// Fill with 1 2 3 4, with the first element away from the start of the storage.
+template <class CB>
+CB& alias_fill(CB& cb) {
+    for (int i = 0; i < 3; ++i)
+        cb.push_back(0);
+    for (int i = 1; i <= 4; ++i)
+        cb.push_back(i);
+    while (cb.size() > 4)
+        cb.pop_front();
+    return cb;
+}
+
+#define CB_TEST_ALIAS(cap, expr, expected) \
+    do { \
+        CB_CONTAINER<int> cb(cap); \
+        alias_fill(cb).expr; \
+        BOOST_TEST_ALL_EQ(cb.begin(), cb.end(), expected, expected + sizeof(expected) / sizeof(expected[0])); \
+    } while (false)
+
+void insert_element_of_itself_test() {
+
+    // Like std::vector, inserting an element of the container inserts the value it had before the call.
+    // (The unsigned counts select insert(pos, n, item), not the integral form of insert(pos, first, last).)
+    const int e1[] = {1, 3, 2, 3, 4};
+    CB_TEST_ALIAS(8, insert(cb.begin() + 1, cb[2]), e1);
+    const int e2[] = {1, 4, 2, 3, 4};
+    CB_TEST_ALIAS(8, insert(cb.begin() + 1, 1u, cb[3]), e2);
+    const int e3[] = {1, 3, 3, 2, 3, 4};
+    CB_TEST_ALIAS(8, insert(cb.begin() + 1, 2u, cb[2]), e3);
+    const int e4[] = {1, 2, 1, 3, 4};
+    CB_TEST_ALIAS(8, rinsert(cb.begin() + 2, cb[0]), e4);
+    const int e5[] = {1, 2, 3, 1, 4};
+    CB_TEST_ALIAS(8, rinsert(cb.begin() + 3, 1u, cb[0]), e5);
+    const int e6[] = {1, 2, 2, 2, 3, 4};
+    CB_TEST_ALIAS(8, rinsert(cb.begin() + 2, 2u, cb[1]), e6);
+    const int e7[] = {1, 2, 3, 4, 1};
+    CB_TEST_ALIAS(8, push_back(cb[0]), e7);
+    const int e8[] = {4, 1, 2, 3, 4};
+    CB_TEST_ALIAS(8, push_front(cb[3]), e8);
+
+    // Full: the element that the item refers to may be the one that is overwritten.
+    const int e9[] = {2, 1, 3, 4};
+    CB_TEST_ALIAS(4, insert(cb.begin() + 2, cb[0]), e9);
+    const int e10[] = {2, 1, 3, 4};
+    CB_TEST_ALIAS(4, insert(cb.begin() + 2, 1u, cb[0]), e10);
+    const int e11[] = {1, 2, 4, 3};
+    CB_TEST_ALIAS(4, rinsert(cb.begin() + 2, cb[3]), e11);
+    const int e12[] = {1, 2, 4, 3};
+    CB_TEST_ALIAS(4, rinsert(cb.begin() + 2, 1u, cb[3]), e12);
+    const int e13[] = {2, 3, 4, 1};
+    CB_TEST_ALIAS(4, push_back(cb[0]), e13);
+    const int e14[] = {4, 1, 2, 3};
+    CB_TEST_ALIAS(4, push_front(cb[3]), e14);
+
+    // Growing beyond the capacity reallocates before the item is read.
+    const int e15[] = {1, 2, 3, 4, 1, 1};
+    CB_TEST_ALIAS(4, resize(6, cb[0]), e15);
+    const int e16[] = {4, 4, 1, 2, 3, 4};
+    CB_TEST_ALIAS(4, rresize(6, cb[3]), e16);
+}
+
+#undef CB_TEST_ALIAS
+
 void run_common_tests()
 {
     basic_test();
@@ -2475,6 +2538,7 @@ void run_common_tests()
     rinsert_test();
     rinsert_n_test();
     rinsert_range_test();
+    insert_element_of_itself_test();
     erase_test();
     erase_range_test();
     rerase_test();
