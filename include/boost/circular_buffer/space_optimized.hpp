@@ -784,7 +784,8 @@ public:
     void push_back(param_value_type item) {
         if (circular_buffer<T, Alloc>::is_stored(item)) {
             value_type copy(item); // check_low_capacity() may free the storage that item is in
-            push_back(copy);
+            check_low_capacity();
+            circular_buffer<T, Alloc>::push_back(copy);
             return;
         }
         check_low_capacity();
@@ -863,7 +864,8 @@ public:
     void push_front(param_value_type item) {
         if (circular_buffer<T, Alloc>::is_stored(item)) {
             value_type copy(item); // check_low_capacity() may free the storage that item is in
-            push_front(copy);
+            check_low_capacity();
+            circular_buffer<T, Alloc>::push_front(copy);
             return;
         }
         check_low_capacity();
@@ -1000,7 +1002,9 @@ public:
     iterator insert(iterator pos, param_value_type item) {
         if (circular_buffer<T, Alloc>::is_stored(item)) {
             value_type copy(item); // check_low_capacity() may free the storage that item is in
-            return insert(pos, copy);
+            size_type index = pos - begin();
+            check_low_capacity();
+            return circular_buffer<T, Alloc>::insert(begin() + index, copy);
         }
         size_type index = pos - begin();
         check_low_capacity();
@@ -1126,7 +1130,9 @@ public:
     void insert(iterator pos, size_type n, param_value_type item) {
         if (circular_buffer<T, Alloc>::is_stored(item)) {
             value_type copy(item); // check_low_capacity() may free the storage that item is in
-            insert(pos, n, copy);
+            size_type index = pos - begin();
+            check_low_capacity(n);
+            circular_buffer<T, Alloc>::insert(begin() + index, n, copy);
             return;
         }
         size_type index = pos - begin();
@@ -1220,7 +1226,9 @@ public:
     iterator rinsert(iterator pos, param_value_type item) {
         if (circular_buffer<T, Alloc>::is_stored(item)) {
             value_type copy(item); // check_low_capacity() may free the storage that item is in
-            return rinsert(pos, copy);
+            size_type index = pos - begin();
+            check_low_capacity();
+            return circular_buffer<T, Alloc>::rinsert(begin() + index, copy);
         }
         size_type index = pos - begin();
         check_low_capacity();
@@ -1346,7 +1354,9 @@ public:
     void rinsert(iterator pos, size_type n, param_value_type item) {
         if (circular_buffer<T, Alloc>::is_stored(item)) {
             value_type copy(item); // check_low_capacity() may free the storage that item is in
-            rinsert(pos, n, copy);
+            size_type index = pos - begin();
+            check_low_capacity(n);
+            circular_buffer<T, Alloc>::rinsert(begin() + index, n, copy);
             return;
         }
         size_type index = pos - begin();

@@ -924,7 +924,8 @@ public:
             if (new_size > capacity()) {
                 if (is_stored(item)) {
                     value_type copy(item); // set_capacity() frees the storage that item is in
-                    resize(new_size, copy);
+                    set_capacity(new_size);
+                    insert(end(), new_size - size(), copy);
                     return;
                 }
                 set_capacity(new_size);
@@ -1005,7 +1006,8 @@ public:
             if (new_size > capacity()) {
                 if (is_stored(item)) {
                     value_type copy(item); // set_capacity() frees the storage that item is in
-                    rresize(new_size, copy);
+                    set_capacity(new_size);
+                    rinsert(begin(), new_size - size(), copy);
                     return;
                 }
                 set_capacity(new_size);
@@ -1687,7 +1689,7 @@ public:
     iterator insert(iterator pos, param_value_type item) {
         if (is_stored(item)) {
             value_type copy(item); // the elements are moved before item is read
-            return insert(pos, copy);
+            return insert_impl<param_value_type>(pos, copy);
         }
         return insert_impl<param_value_type>(pos, item);
     }
@@ -1951,7 +1953,7 @@ public:
     iterator rinsert(iterator pos, param_value_type item) {
         if (is_stored(item)) {
             value_type copy(item); // the elements are moved before item is read
-            return rinsert(pos, copy);
+            return rinsert_impl<param_value_type>(pos, copy);
         }
         return rinsert_impl<param_value_type>(pos, item);
     }
