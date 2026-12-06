@@ -2457,7 +2457,8 @@ CB& alias_fill(CB& cb) {
 #define CB_TEST_ALIAS(cap, expr, expected) \
     do { \
         CB_CONTAINER<int> cb(cap); \
-        alias_fill(cb).expr; \
+        alias_fill(cb); \
+        cb.expr; \
         BOOST_TEST_ALL_EQ(cb.begin(), cb.end(), expected, expected + sizeof(expected) / sizeof(expected[0])); \
     } while (false)
 
