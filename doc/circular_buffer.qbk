@@ -480,6 +480,9 @@ Pull requests are welcome at [@https://github.com/boostorg/circular_buffer boost
   `item` refers to an element of the same container, as `std::vector` does. Previously the elements were
   moved, or the storage reallocated, before `item` was read, so a neighbouring value was inserted or freed
   memory was read.
+* `set_capacity` and `rset_capacity` of `circular_buffer_space_optimized` now provide the strong
+  exception safety guarantee, as documented. Previously, if reallocation threw, the capacity had already
+  changed, and elements were lost when shrinking.
 
 [h4 Boost 1.91]
 
