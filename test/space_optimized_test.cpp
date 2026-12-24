@@ -81,6 +81,39 @@ void capacity_control_test() {
     BOOST_TEST(c1.min_capacity() == 5);
 }
 
+void set_capacity_exception_safety_test() {
+#if !defined(BOOST_NO_EXCEPTIONS)
+    const capacity_ctrl targets[] = { capacity_ctrl(20, 16), capacity_ctrl(3, 3) }; // grow, shrink
+
+    for (int i = 0; i < 2; ++i) {
+        for (int reversed = 0; reversed < 2; ++reversed) {
+            cb_space_optimized cb(capacity_ctrl(10, 0));
+            for (int j = 1; j <= 6; ++j)
+                cb.push_back(j);
+
+            MyInteger::set_exception_trigger(3); // the third copy throws
+            if (reversed)
+                BOOST_TEST_THROWS(cb.rset_capacity(targets[i]), std::exception);
+            else
+                BOOST_TEST_THROWS(cb.set_capacity(targets[i]), std::exception);
+            MyInteger::set_exception_trigger(0);
+
+            // Strong guarantee: nothing has changed.
+            BOOST_TEST_EQ(cb.capacity().capacity(), 10u);
+            BOOST_TEST_EQ(cb.capacity().min_capacity(), 0u);
+            BOOST_TEST_EQ(cb.size(), 6u);
+            BOOST_TEST_EQ(cb.front(), 1);
+            BOOST_TEST_EQ(cb.back(), 6);
+
+            // The container is still usable.
+            cb.push_back(7);
+            BOOST_TEST_EQ(cb.size(), 7u);
+            BOOST_TEST_EQ(cb.reserve(), 3u);
+        }
+    }
+#endif // #if !defined(BOOST_NO_EXCEPTIONS)
+}
+
 void specific_constructors_test() {
 
     cb_space_optimized cb1;
@@ -189,6 +222,7 @@ int main()
     run_common_tests();
     min_capacity_test();
     capacity_control_test();
+    set_capacity_exception_safety_test();
     specific_constructors_test();
     shrink_to_fit_test();
     iterator_invalidation_test();

@@ -228,12 +228,11 @@ public:
             <code>\link resize() resize(size_type, const_reference)\endlink</code>
     */
     void set_capacity(const capacity_type& capacity_ctrl) {
+        circular_buffer<T, Alloc>::set_capacity(adjusted_capacity(capacity_ctrl)); // may throw
         m_capacity_ctrl = capacity_ctrl;
-        if (capacity_ctrl < size()) {
-            iterator e = end();
-            circular_buffer<T, Alloc>::erase(e - (size() - capacity_ctrl), e);
-        }
-        adjust_min_capacity();
+#if BOOST_CB_ENABLE_DEBUG
+        this->invalidate_iterators_except(end());
+#endif
     }
 
     //! Change the size of the <code>circular_buffer_space_optimized</code>.
@@ -299,12 +298,11 @@ public:
             <code>\link rresize() rresize(size_type, const_reference)\endlink</code>
     */
     void rset_capacity(const capacity_type& capacity_ctrl) {
+        circular_buffer<T, Alloc>::rset_capacity(adjusted_capacity(capacity_ctrl)); // may throw
         m_capacity_ctrl = capacity_ctrl;
-        if (capacity_ctrl < size()) {
-            iterator b = begin();
-            circular_buffer<T, Alloc>::rerase(b, b + (size() - capacity_ctrl));
-        }
-        adjust_min_capacity();
+#if BOOST_CB_ENABLE_DEBUG
+        this->invalidate_iterators_except(end());
+#endif
     }
 
     //! Change the size of the <code>circular_buffer_space_optimized</code>.
@@ -1566,20 +1564,32 @@ private:
 // Helper methods
 
     /*! INTERNAL ONLY */
-    void adjust_min_capacity() {
-        if (m_capacity_ctrl.min_capacity() > circular_buffer<T, Alloc>::capacity())
-            circular_buffer<T, Alloc>::set_capacity(m_capacity_ctrl.min_capacity());
-        else
-            check_high_capacity();
+    size_type adjusted_capacity(const capacity_type& capacity_ctrl) const {
+        if (capacity_ctrl.min_capacity() > circular_buffer<T, Alloc>::capacity())
+            return capacity_ctrl.min_capacity();
+        return reduced_capacity((std::min)(size(), capacity_ctrl.capacity()), capacity_ctrl);
     }
 
     /*! INTERNAL ONLY */
-    size_type ensure_reserve(size_type new_capacity, size_type buffer_size) const {
+    static size_type ensure_reserve(size_type new_capacity, size_type buffer_size, const capacity_type& capacity_ctrl) {
         if (buffer_size + new_capacity / 5 >= new_capacity)
             new_capacity *= 2; // ensure at least 20% reserve
-        if (new_capacity > m_capacity_ctrl)
-            return m_capacity_ctrl;
+        if (new_capacity > capacity_ctrl)
+            return capacity_ctrl;
         return new_capacity;
+    }
+
+    /*! INTERNAL ONLY */
+    size_type reduced_capacity(size_type new_size, const capacity_type& capacity_ctrl) const {
+        size_type new_capacity = circular_buffer<T, Alloc>::capacity();
+        while (new_capacity / 3 >= new_size) { // (new_capacity / 3) -> avoid oscillations
+            new_capacity /= 2;
+            if (new_capacity <= capacity_ctrl.min_capacity()) {
+                new_capacity = capacity_ctrl.min_capacity();
+                break;
+            }
+        }
+        return ensure_reserve(new_capacity, new_size, capacity_ctrl);
     }
 
     /*! INTERNAL ONLY */
@@ -1591,7 +1601,7 @@ private:
                 new_capacity = 1;
             for (; new_size > new_capacity; new_capacity *= 2) {}
             circular_buffer<T, Alloc>::set_capacity(
-                ensure_reserve(new_capacity, new_size));
+                ensure_reserve(new_capacity, new_size, m_capacity_ctrl));
         }
 #if BOOST_CB_ENABLE_DEBUG
         this->invalidate_iterators_except(end());
@@ -1600,16 +1610,7 @@ private:
 
     /*! INTERNAL ONLY */
     void check_high_capacity() {
-        size_type new_capacity = circular_buffer<T, Alloc>::capacity();
-        while (new_capacity / 3 >= size()) { // (new_capacity / 3) -> avoid oscillations
-            new_capacity /= 2;
-            if (new_capacity <= m_capacity_ctrl.min_capacity()) {
-                new_capacity = m_capacity_ctrl.min_capacity();
-                break;
-            }
-        }
-        circular_buffer<T, Alloc>::set_capacity(
-            ensure_reserve(new_capacity, size()));
+        circular_buffer<T, Alloc>::set_capacity(reduced_capacity(size(), m_capacity_ctrl));
 #if BOOST_CB_ENABLE_DEBUG
         this->invalidate_iterators_except(end());
 #endif
