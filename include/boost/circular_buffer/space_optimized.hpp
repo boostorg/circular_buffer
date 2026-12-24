@@ -28,7 +28,7 @@ namespace boost {
 /*!
     \class circular_buffer_space_optimized
     \brief Space optimized circular buffer container adaptor. 
-           <code>T</code> must be a copyable class or must have an noexcept move constructor
+           <code>T</code> must be a copyable class or must have a move constructor
            and move assignment operator.
 */
 template <class T, class Alloc>
@@ -210,9 +210,10 @@ public:
         \param capacity_ctrl The new capacity controller.
         \throws "An allocation error" if memory is exhausted, (<code>std::bad_alloc</code> if the standard allocator is
                 used).
-                Whatever <code>T::T(const T&)</code> throws or nothing if <code>T::T(T&&)</code> is noexcept.
+                Whatever <code>T::T(const T&)</code> throws, or whatever <code>T::T(T&&)</code> throws if
+                <code>T</code> is not copy constructible. Nothing if <code>T::T(T&&)</code> is noexcept.
         \par Exception Safety
-             Strong.
+             Strong; basic if <code>T</code> is not copy constructible and <code>T::T(T&&)</code> may throw.
         \par Iterator Invalidation
              Invalidates all iterators pointing to the <code>circular_buffer_space_optimized</code> (except iterators
              equal to <code>end()</code>).
@@ -287,9 +288,10 @@ public:
         \param capacity_ctrl The new capacity controller.
         \throws "An allocation error" if memory is exhausted (<code>std::bad_alloc</code> if the standard allocator is
                 used).
-                Whatever <code>T::T(const T&)</code> throws or nothing if <code>T::T(T&&)</code> is noexcept.
+                Whatever <code>T::T(const T&)</code> throws, or whatever <code>T::T(T&&)</code> throws if
+                <code>T</code> is not copy constructible. Nothing if <code>T::T(T&&)</code> is noexcept.
         \par Exception Safety
-             Strong.
+             Strong; basic if <code>T</code> is not copy constructible and <code>T::T(T&&)</code> may throw.
         \par Iterator Invalidation
              Invalidates all iterators pointing to the <code>circular_buffer_space_optimized</code> (except iterators
              equal to <code>end()</code>).

@@ -856,8 +856,6 @@ public:
 
     //! Change the capacity of the <code>circular_buffer</code>.
     /*! 
-        \pre If <code>T</code> is a move only type, then compiler shall support <code>noexcept</code> modifiers
-                and move constructor of <code>T</code> must be marked with it (must not throw exceptions).
         \post <code>capacity() == new_capacity \&\& size() \<= new_capacity</code><br><br>
               If the current number of elements stored in the <code>circular_buffer</code> is greater than the desired
               new capacity then number of <code>[size() - new_capacity]</code> <b>last</b> elements will be removed and
@@ -865,9 +863,10 @@ public:
         \param new_capacity The new capacity.
         \throws "An allocation error" if memory is exhausted, (<code>std::bad_alloc</code> if the standard allocator is
                 used).
-                Whatever <code>T::T(const T&)</code> throws or nothing if <code>T::T(T&&)</code> is noexcept.
+                Whatever <code>T::T(const T&)</code> throws, or whatever <code>T::T(T&&)</code> throws if
+                <code>T</code> is not copy constructible. Nothing if <code>T::T(T&&)</code> is noexcept.
         \par Exception Safety
-             Strong.
+             Strong; basic if <code>T</code> is not copy constructible and <code>T::T(T&&)</code> may throw.
         \par Iterator Invalidation
              Invalidates all iterators pointing to the <code>circular_buffer</code> (except iterators equal to
              <code>end()</code>) if the new capacity is different from the original.
@@ -939,8 +938,6 @@ public:
 
     //! Change the capacity of the <code>circular_buffer</code>.
     /*! 
-        \pre If <code>T</code> is a move only type, then compiler shall support <code>noexcept</code> modifiers
-                and move constructor of <code>T</code> must be marked with it (must not throw exceptions).
         \post <code>capacity() == new_capacity \&\& size() \<= new_capacity</code><br><br>
               If the current number of elements stored in the <code>circular_buffer</code> is greater than the desired
               new capacity then number of <code>[size() - new_capacity]</code> <b>first</b> elements will be removed
@@ -948,9 +945,10 @@ public:
         \param new_capacity The new capacity.
         \throws "An allocation error" if memory is exhausted (<code>std::bad_alloc</code> if the standard allocator is
                 used).
-                Whatever <code>T::T(const T&)</code> throws or nothing if <code>T::T(T&&)</code> is noexcept.
+                Whatever <code>T::T(const T&)</code> throws, or whatever <code>T::T(T&&)</code> throws if
+                <code>T</code> is not copy constructible. Nothing if <code>T::T(T&&)</code> is noexcept.
         \par Exception Safety
-             Strong.
+             Strong; basic if <code>T</code> is not copy constructible and <code>T::T(T&&)</code> may throw.
         \par Iterator Invalidation
              Invalidates all iterators pointing to the <code>circular_buffer</code> (except iterators equal to
              <code>end()</code>) if the new capacity is different from the original.
