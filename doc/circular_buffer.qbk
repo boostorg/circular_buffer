@@ -481,6 +481,9 @@ Pull requests are welcome at [@https://github.com/boostorg/circular_buffer boost
   moved, or the storage reallocated, before `item` was read, so a neighbouring value was inserted or freed
   memory was read.
 
+* Shrinking a `circular_buffer` with `resize` or `rresize` now takes constant time for scalar elements
+  with the default allocator when debug support is disabled.
+
 [h4 Boost 1.91]
 
 * Avoided a GCC 4.x warning about calling `memset` with a constant size of zero.
