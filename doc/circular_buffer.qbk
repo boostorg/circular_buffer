@@ -481,6 +481,10 @@ Pull requests are welcome at [@https://github.com/boostorg/circular_buffer boost
   moved, or the storage reallocated, before `item` was read, so a neighbouring value was inserted or freed
   memory was read.
 
+* `set_capacity` and `rset_capacity`, and the operations of `circular_buffer_space_optimized` that
+  reallocate, now compile for types that can't be copied and whose move constructor may throw. The
+  elements are moved, as `std::vector` does, with the basic exception safety guarantee.
+
 [h4 Boost 1.91]
 
 * Avoided a GCC 4.x warning about calling `memset` with a constant size of zero.

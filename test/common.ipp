@@ -2360,6 +2360,40 @@ void move_container_values_impl() {
     BOOST_TEST(cb1[3].value() == 7);
 }
 
+void move_container_values_except() {
+    move_container_values_impl<noncopyable_movable_except_t>();
+
+    // Reallocation has to move the elements, because they can't be copied.
+    noncopyable_movable_except_t::next_value = 1;
+    CB_CONTAINER<noncopyable_movable_except_t> cb1(4);
+    for (int i = 0; i < 6; ++i)
+        cb1.push_back(); // full and wrapped: 3 4 5 6
+
+    cb1.set_capacity(10);
+    BOOST_TEST_EQ(cb1.size(), 4u);
+    for (int i = 0; i < 4; ++i) {
+        BOOST_TEST(!cb1[i].is_moved());
+        BOOST_TEST_EQ(cb1[i].value(), i + 3);
+    }
+
+    cb1.rset_capacity(12);
+    BOOST_TEST_EQ(cb1.size(), 4u);
+    for (int i = 0; i < 4; ++i) {
+        BOOST_TEST(!cb1[i].is_moved());
+        BOOST_TEST_EQ(cb1[i].value(), i + 3);
+    }
+
+    cb1.set_capacity(3); // removes the last element: 3 4 5
+    BOOST_TEST_EQ(cb1.size(), 3u);
+    BOOST_TEST_EQ(cb1.front().value(), 3);
+    BOOST_TEST_EQ(cb1.back().value(), 5);
+
+    cb1.rset_capacity(2); // removes the first element: 4 5
+    BOOST_TEST_EQ(cb1.size(), 2u);
+    BOOST_TEST_EQ(cb1.front().value(), 4);
+    BOOST_TEST_EQ(cb1.back().value(), 5);
+}
+
 void move_container_values_noexcept() {
     move_container_values_impl<noncopyable_movable_noexcept_t>();
 
@@ -2553,6 +2587,7 @@ void run_common_tests()
     const_methods_test();
     rotate_test();
     move_container_on_cpp11();
+    move_container_values_except();
     move_container_values_noexcept();
     check_containers_exception_specifications();
 #if !defined(BOOST_NO_CXX11_ALLOCATOR)

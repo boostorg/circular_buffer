@@ -744,8 +744,58 @@ void exception_safety_test() {
 }
 
 
-void move_container_values_except() {
-    move_container_values_impl<noncopyable_movable_except_t>();
+#if !defined(BOOST_NO_EXCEPTIONS)
+
+// Move-only type which counts its instances and throws on the n-th move construction.
+struct move_only_throwing_t {
+private:
+    BOOST_MOVABLE_BUT_NOT_COPYABLE(move_only_throwing_t)
+public:
+    static int count;
+    static int trigger;
+
+    move_only_throwing_t() { ++count; }
+    move_only_throwing_t(BOOST_RV_REF(move_only_throwing_t)) {
+        if (trigger > 0 && --trigger == 0)
+            throw std::exception();
+        ++count;
+    }
+    move_only_throwing_t& operator=(BOOST_RV_REF(move_only_throwing_t)) { return *this; }
+    ~move_only_throwing_t() { --count; }
+};
+
+int move_only_throwing_t::count = 0;
+int move_only_throwing_t::trigger = 0;
+
+#endif // #if !defined(BOOST_NO_EXCEPTIONS)
+
+void set_capacity_throwing_move_test() {
+#if !defined(BOOST_NO_EXCEPTIONS)
+    {
+        circular_buffer<move_only_throwing_t> cb(4);
+        for (int i = 0; i < 6; ++i)
+            cb.push_back(); // full and wrapped
+        BOOST_TEST_EQ(move_only_throwing_t::count, 4);
+
+        move_only_throwing_t::trigger = 3;
+        BOOST_TEST_THROWS(cb.set_capacity(8), std::exception);
+        BOOST_TEST_EQ(move_only_throwing_t::count, 4); // nothing leaked
+        BOOST_TEST_EQ(cb.size(), 4u);
+        BOOST_TEST_EQ(cb.capacity(), 4u);
+
+        move_only_throwing_t::trigger = 3;
+        BOOST_TEST_THROWS(cb.rset_capacity(8), std::exception);
+        BOOST_TEST_EQ(move_only_throwing_t::count, 4);
+        BOOST_TEST_EQ(cb.size(), 4u);
+        BOOST_TEST_EQ(cb.capacity(), 4u);
+
+        move_only_throwing_t::trigger = 0;
+        cb.set_capacity(8); // still usable
+        BOOST_TEST_EQ(cb.size(), 4u);
+        BOOST_TEST_EQ(cb.capacity(), 8u);
+    }
+    BOOST_TEST_EQ(move_only_throwing_t::count, 0);
+#endif // #if !defined(BOOST_NO_EXCEPTIONS)
 }
 
 template <class T>
@@ -859,7 +909,7 @@ int main()
     iterator_comparison_test();
     iterator_invalidation_test();
     exception_safety_test();
-    move_container_values_except();
+    set_capacity_throwing_move_test();
     move_container_values_resetting_except();
     move_container_values_resetting_noexcept();
     return boost::report_errors();

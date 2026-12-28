@@ -20,6 +20,8 @@
 #include <boost/core/allocator_access.hpp>
 #include <boost/core/pointer_traits.hpp>
 #include <boost/move/move.hpp>
+#include <boost/type_traits/integral_constant.hpp>
+#include <boost/type_traits/is_copy_constructible.hpp>
 #include <boost/type_traits/is_nothrow_move_constructible.hpp>
 #include <boost/core/no_exceptions_support.hpp>
 #include <iterator>
@@ -441,8 +443,16 @@ inline ForwardIterator uninitialized_copy(InputIterator first, InputIterator las
 template<class InputIterator, class ForwardIterator, class Alloc>
 ForwardIterator uninitialized_move_if_noexcept_impl(InputIterator first, InputIterator last, ForwardIterator dest, Alloc& a,
     true_type) {
-    for (; first != last; ++first, ++dest)
-        boost::allocator_construct(a, boost::to_address(dest), boost::move(*first));
+    ForwardIterator next = dest;
+    BOOST_TRY {
+        for (; first != last; ++first, ++dest)
+            boost::allocator_construct(a, boost::to_address(dest), boost::move(*first));
+    } BOOST_CATCH(...) {
+        for (; next != dest; ++next)
+            boost::allocator_destroy(a, boost::to_address(next));
+        BOOST_RETHROW
+    }
+    BOOST_CATCH_END
     return dest;
 }
 
@@ -458,7 +468,10 @@ ForwardIterator uninitialized_move_if_noexcept_impl(InputIterator first, InputIt
 */
 template<class InputIterator, class ForwardIterator, class Alloc>
 ForwardIterator uninitialized_move_if_noexcept(InputIterator first, InputIterator last, ForwardIterator dest, Alloc& a) {
-    typedef typename boost::is_nothrow_move_constructible<typename Alloc::value_type>::type tag_t;
+    typedef typename Alloc::value_type value_type;
+    typedef boost::integral_constant<bool,
+        boost::is_nothrow_move_constructible<value_type>::value ||
+        !boost::is_copy_constructible<value_type>::value> tag_t;
     return uninitialized_move_if_noexcept_impl(first, last, dest, a, tag_t());
 }
 
