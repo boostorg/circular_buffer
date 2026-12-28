@@ -111,7 +111,7 @@ From a Boost superproject checkout, with this repository at
 ```
 
 Or as a standalone CMake project against an installed Boost (1.85 or newer,
-CMake 3.10 or newer):
+CMake 3.16 or newer):
 
 ```sh
 cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
