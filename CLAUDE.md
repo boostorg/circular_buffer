@@ -147,7 +147,7 @@ runs them:
 ```
 
 A standalone CMake build uses an installed Boost (1.85 or newer, found with
-`find_package(Boost CONFIG)`) and requires CMake 3.10 or newer:
+`find_package(Boost CONFIG)`) and requires CMake 3.16 or newer:
 
 ```sh
 cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
