@@ -938,11 +938,8 @@ public:
                 set_capacity(new_size);
             }
             insert(end(), new_size - size(), item);
-        } else if (has_default_allocator::value) {
-            erase_end(size() - new_size);
         } else {
-            iterator e = end();
-            erase(e - (size() - new_size), e);
+            shrink_end(size() - new_size, has_default_allocator());
         }
     }
 
@@ -1024,10 +1021,8 @@ public:
                 set_capacity(new_size);
             }
             rinsert(begin(), new_size - size(), item);
-        } else if (has_default_allocator::value) {
-            erase_begin(size() - new_size);
         } else {
-            rerase(begin(), end() - new_size);
+            shrink_begin(size() - new_size, has_default_allocator());
         }
     }
 
@@ -3049,6 +3044,21 @@ private:
         iterator e = end();
         erase(e - n, e);
     }
+
+    // Shrinking with the default allocator may take erase_begin()'s and erase_end()'s constant-time path.
+    // Selected by overload, not by a runtime if, to avoid MSVC warning C4127.
+
+    /*! INTERNAL ONLY */
+    void shrink_begin(size_type n, const true_type&) { erase_begin(n); }
+
+    /*! INTERNAL ONLY */
+    void shrink_begin(size_type n, const false_type&) { erase_begin(n, false_type()); }
+
+    /*! INTERNAL ONLY */
+    void shrink_end(size_type n, const true_type&) { erase_end(n); }
+
+    /*! INTERNAL ONLY */
+    void shrink_end(size_type n, const false_type&) { erase_end(n, false_type()); }
 };
 
 // Non-member functions
