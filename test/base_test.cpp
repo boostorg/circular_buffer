@@ -815,6 +815,37 @@ void exception_safety_test() {
     MyInteger::set_exception_trigger(2);
     BOOST_TEST_THROWS(cb30.rinsert(cb30.begin(), 10, 3), std::exception);
 
+    // rinsert at begin() with n < reserve() (linear, wrapped, and empty)
+    MyInteger rins_val(9);
+    circular_buffer<MyInteger> cb31(8);
+    cb31.push_back(1);
+    cb31.push_back(2);
+    MyInteger::set_exception_trigger(2);
+    BOOST_TEST_THROWS(cb31.rinsert(cb31.begin(), 2, rins_val), std::exception);
+    BOOST_TEST_EQ(cb31.size(), 2u);
+    BOOST_TEST_EQ(cb31[0], 1);
+    BOOST_TEST_EQ(cb31[1], 2);
+    generic_test(cb31);
+
+    circular_buffer<MyInteger> cb32(8);
+    cb32.push_back(1);
+    cb32.push_back(2);
+    cb32.pop_front();
+    cb32.push_back(3);
+    // m_first == 1, sub(m_first, 3) wraps around m_buff
+    MyInteger::set_exception_trigger(2);
+    BOOST_TEST_THROWS(cb32.rinsert(cb32.begin(), 3, rins_val), std::exception);
+    BOOST_TEST_EQ(cb32.size(), 2u);
+    BOOST_TEST_EQ(cb32[0], 2);
+    BOOST_TEST_EQ(cb32[1], 3);
+    generic_test(cb32);
+
+    circular_buffer<MyInteger> cb33(4);
+    MyInteger::set_exception_trigger(3);
+    BOOST_TEST_THROWS(cb33.rinsert(cb33.begin(), 4, rins_val), std::exception);
+    BOOST_TEST_EQ(cb33.size(), 0u);
+    generic_test(cb33);
+
 #endif // #if !defined(BOOST_NO_EXCEPTIONS)
 }
 
