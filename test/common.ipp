@@ -2456,6 +2456,112 @@ void move_container_values_noexcept() {
     BOOST_TEST(cb1[0].value() == 2);
 }
 
+#if !defined(BOOST_NO_EXCEPTIONS)
+
+typedef CB_CONTAINER<CheckedInteger, counting_allocator<CheckedInteger> > checked_buffer;
+
+// Every element is constructed, and the live instances are the elements plus `others`.
+bool is_consistent(const checked_buffer& cb, int others) {
+    for (checked_buffer::const_iterator it = cb.begin(); it != cb.end(); ++it) {
+        if (!it->is_constructed())
+            return false;
+    }
+    return CheckedInteger::live() == static_cast<int>(cb.size()) + others;
+}
+
+// Once every CheckedInteger and checked_buffer is gone: nothing leaked, nothing unconstructed was
+// destroyed, and all memory was deallocated with the size it was allocated with.
+void check_clean_up() {
+    BOOST_TEST_EQ(CheckedInteger::live(), 0);
+    BOOST_TEST_EQ(CheckedInteger::bad_destructions(), 0);
+    BOOST_TEST_EQ(outstanding_allocation(), 0L);
+    CheckedInteger::set_exception_trigger(0);
+    CheckedInteger::live() = 0;
+    CheckedInteger::bad_destructions() = 0;
+    outstanding_allocation() = 0;
+}
+
+#endif // #if !defined(BOOST_NO_EXCEPTIONS)
+
+// Clean-up when an element's constructor or assignment throws part way through an operation.
+void exception_clean_up_test() {
+#if !defined(BOOST_NO_EXCEPTIONS)
+
+    // Insert n copies into a buffer whose first element is in the middle of the allocation, with room for
+    // 6 more. With rinsert at begin() and n < 6 the new elements are not adjacent to the last element.
+    for (checked_buffer::size_type n = 1; n <= 8; ++n) {
+        for (int trigger = 1; trigger <= static_cast<int>(n); ++trigger) {
+            for (int reversed = 0; reversed < 2; ++reversed) {
+                {
+                    checked_buffer cb(8);
+                    cb.push_back(1);
+                    cb.push_back(2);
+                    cb.push_back(3);
+                    cb.pop_front();
+                    CheckedInteger item(4);
+                    CheckedInteger::set_exception_trigger(trigger);
+                    if (reversed) {
+                        BOOST_TEST_THROWS(cb.rinsert(cb.begin(), n, item), std::exception);
+                    } else {
+                        BOOST_TEST_THROWS(cb.insert(cb.end(), n, item), std::exception);
+                    }
+                    BOOST_TEST(is_consistent(cb, 1));
+                }
+                check_clean_up();
+            }
+        }
+    }
+
+    // Insert n copies into the middle of a full buffer that wraps.
+    for (checked_buffer::size_type n = 1; n <= 3; ++n) {
+        for (int trigger = 1; trigger <= static_cast<int>(n); ++trigger) {
+            for (int reversed = 0; reversed < 2; ++reversed) {
+                {
+                    checked_buffer cb(5);
+                    for (int i = 1; i <= 7; ++i)
+                        cb.push_back(i);
+                    CheckedInteger item(8);
+                    CheckedInteger::set_exception_trigger(trigger);
+                    if (reversed) {
+                        BOOST_TEST_THROWS(cb.rinsert(cb.begin() + 2, n, item), std::exception);
+                    } else {
+                        BOOST_TEST_THROWS(cb.insert(cb.begin() + 2, n, item), std::exception);
+                    }
+                    BOOST_TEST(is_consistent(cb, 1));
+                }
+                check_clean_up();
+            }
+        }
+    }
+
+    // Construct from input iterators, with a capacity larger and smaller than the number of elements.
+    std::vector<int> v;
+    for (int i = 1; i <= 6; ++i)
+        v.push_back(i);
+    for (int trigger = 1; trigger <= 6; ++trigger) {
+        CheckedInteger::set_exception_trigger(trigger);
+        BOOST_TEST_THROWS(checked_buffer cb(8, MyInputIterator(v.begin()), MyInputIterator(v.end())),
+            std::exception);
+        check_clean_up();
+        CheckedInteger::set_exception_trigger(trigger);
+        BOOST_TEST_THROWS(checked_buffer cb(4, MyInputIterator(v.begin()), MyInputIterator(v.end())),
+            std::exception);
+        check_clean_up();
+    }
+
+    // Construct n copies of an item, with a capacity larger than n.
+    for (int trigger = 1; trigger <= 2; ++trigger) {
+        {
+            CheckedInteger item(5);
+            CheckedInteger::set_exception_trigger(trigger);
+            BOOST_TEST_THROWS(checked_buffer cb(8, 2, item), std::exception);
+        }
+        check_clean_up();
+    }
+
+#endif // #if !defined(BOOST_NO_EXCEPTIONS)
+}
+
 void check_containers_exception_specifications() {
 #ifndef BOOST_NO_CXX11_NOEXCEPT
 #ifndef BOOST_CLANG
@@ -2590,6 +2696,7 @@ void run_common_tests()
     move_container_values_except();
     move_container_values_noexcept();
     check_containers_exception_specifications();
+    exception_clean_up_test();
 #if !defined(BOOST_NO_CXX11_ALLOCATOR)
     cxx11_allocator_test();
 #endif
