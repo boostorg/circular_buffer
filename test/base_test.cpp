@@ -570,6 +570,65 @@ void iterator_invalidation_test() {
 #endif // #if BOOST_CB_ENABLE_DEBUG
 }
 
+#if !defined(BOOST_NO_EXCEPTIONS)
+
+template <class T>
+struct size_checking_allocator {
+    typedef T value_type;
+    typedef T* pointer;
+    typedef const T* const_pointer;
+    typedef T& reference;
+    typedef const T& const_reference;
+    typedef std::size_t size_type;
+    typedef std::ptrdiff_t difference_type;
+
+    template <class U>
+    struct rebind {
+        typedef size_checking_allocator<U> other;
+    };
+
+    static size_type last_alloc_size;
+    static bool size_mismatch;
+
+    size_checking_allocator() {}
+    template <class U>
+    size_checking_allocator(const size_checking_allocator<U>&) {}
+
+    pointer allocate(size_type n) {
+        last_alloc_size = n;
+        return std::allocator<T>().allocate(n);
+    }
+
+    void deallocate(pointer p, size_type n) {
+        if (n != last_alloc_size)
+            size_mismatch = true;
+        std::allocator<T>().deallocate(p, n);
+    }
+
+    void construct(pointer p, const T& val) {
+        ::new (static_cast<void*>(p)) T(val);
+    }
+
+    void destroy(pointer p) {
+        p->~T();
+    }
+
+    size_type max_size() const {
+        return static_cast<size_type>(-1) / sizeof(T);
+    }
+
+    bool operator==(const size_checking_allocator&) const { return true; }
+    bool operator!=(const size_checking_allocator&) const { return false; }
+};
+
+template <class T>
+typename size_checking_allocator<T>::size_type size_checking_allocator<T>::last_alloc_size = 0;
+
+template <class T>
+bool size_checking_allocator<T>::size_mismatch = false;
+
+#endif // #if !defined(BOOST_NO_EXCEPTIONS)
+
 // basic exception safety test (it is useful to use any memory-leak detection tool)
 void exception_safety_test() {
 
@@ -586,6 +645,12 @@ void exception_safety_test() {
 
     MyInteger::set_exception_trigger(3);
     BOOST_TEST_THROWS(circular_buffer<MyInteger> cb2(5, 10), std::exception);
+
+    size_checking_allocator<MyInteger>::size_mismatch = false;
+    MyInteger fill_item(10);
+    MyInteger::set_exception_trigger(2);
+    BOOST_TEST_THROWS((circular_buffer<MyInteger, size_checking_allocator<MyInteger> >(8, 2, fill_item)), std::exception);
+    BOOST_TEST(!size_checking_allocator<MyInteger>::size_mismatch);
 
     circular_buffer<MyInteger> cb3(5, 10);
     MyInteger::set_exception_trigger(3);
