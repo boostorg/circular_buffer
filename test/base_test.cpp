@@ -660,6 +660,16 @@ void exception_safety_test() {
     MyInteger::set_exception_trigger(3);
     BOOST_TEST_THROWS(circular_buffer<MyInteger> cb5(8, v.begin(), v.end()), std::exception);
 
+    vector<int> iv(5, 10);
+    MyInteger::set_exception_trigger(3);
+    BOOST_TEST_THROWS(
+        circular_buffer<MyInteger> cb5_in1(8, MyInputIterator(iv.begin()), MyInputIterator(iv.end())),
+        std::exception);
+    MyInteger::set_exception_trigger(4);
+    BOOST_TEST_THROWS(
+        circular_buffer<MyInteger> cb5_in2(3, MyInputIterator(iv.begin()), MyInputIterator(iv.end())),
+        std::exception);
+
     circular_buffer<MyInteger> cb6(5, 10);
     circular_buffer<MyInteger> cb7(8, 3);
     MyInteger::set_exception_trigger(3);
