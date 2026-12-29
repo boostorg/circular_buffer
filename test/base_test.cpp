@@ -570,6 +570,65 @@ void iterator_invalidation_test() {
 #endif // #if BOOST_CB_ENABLE_DEBUG
 }
 
+#if !defined(BOOST_NO_EXCEPTIONS)
+
+template <class T>
+struct size_checking_allocator {
+    typedef T value_type;
+    typedef T* pointer;
+    typedef const T* const_pointer;
+    typedef T& reference;
+    typedef const T& const_reference;
+    typedef std::size_t size_type;
+    typedef std::ptrdiff_t difference_type;
+
+    template <class U>
+    struct rebind {
+        typedef size_checking_allocator<U> other;
+    };
+
+    static size_type last_alloc_size;
+    static bool size_mismatch;
+
+    size_checking_allocator() {}
+    template <class U>
+    size_checking_allocator(const size_checking_allocator<U>&) {}
+
+    pointer allocate(size_type n) {
+        last_alloc_size = n;
+        return std::allocator<T>().allocate(n);
+    }
+
+    void deallocate(pointer p, size_type n) {
+        if (n != last_alloc_size)
+            size_mismatch = true;
+        std::allocator<T>().deallocate(p, n);
+    }
+
+    void construct(pointer p, const T& val) {
+        ::new (static_cast<void*>(p)) T(val);
+    }
+
+    void destroy(pointer p) {
+        p->~T();
+    }
+
+    size_type max_size() const {
+        return static_cast<size_type>(-1) / sizeof(T);
+    }
+
+    bool operator==(const size_checking_allocator&) const { return true; }
+    bool operator!=(const size_checking_allocator&) const { return false; }
+};
+
+template <class T>
+typename size_checking_allocator<T>::size_type size_checking_allocator<T>::last_alloc_size = 0;
+
+template <class T>
+bool size_checking_allocator<T>::size_mismatch = false;
+
+#endif // #if !defined(BOOST_NO_EXCEPTIONS)
+
 // basic exception safety test (it is useful to use any memory-leak detection tool)
 void exception_safety_test() {
 
@@ -587,6 +646,12 @@ void exception_safety_test() {
     MyInteger::set_exception_trigger(3);
     BOOST_TEST_THROWS(circular_buffer<MyInteger> cb2(5, 10), std::exception);
 
+    size_checking_allocator<MyInteger>::size_mismatch = false;
+    MyInteger fill_item(10);
+    MyInteger::set_exception_trigger(2);
+    BOOST_TEST_THROWS((circular_buffer<MyInteger, size_checking_allocator<MyInteger> >(8, 2, fill_item)), std::exception);
+    BOOST_TEST(!size_checking_allocator<MyInteger>::size_mismatch);
+
     circular_buffer<MyInteger> cb3(5, 10);
     MyInteger::set_exception_trigger(3);
     BOOST_TEST_THROWS(circular_buffer<MyInteger> cb4(cb3), std::exception);
@@ -594,6 +659,16 @@ void exception_safety_test() {
     vector<MyInteger> v(5, MyInteger(10));
     MyInteger::set_exception_trigger(3);
     BOOST_TEST_THROWS(circular_buffer<MyInteger> cb5(8, v.begin(), v.end()), std::exception);
+
+    vector<int> iv(5, 10);
+    MyInteger::set_exception_trigger(3);
+    BOOST_TEST_THROWS(
+        circular_buffer<MyInteger> cb5_in1(8, MyInputIterator(iv.begin()), MyInputIterator(iv.end())),
+        std::exception);
+    MyInteger::set_exception_trigger(4);
+    BOOST_TEST_THROWS(
+        circular_buffer<MyInteger> cb5_in2(3, MyInputIterator(iv.begin()), MyInputIterator(iv.end())),
+        std::exception);
 
     circular_buffer<MyInteger> cb6(5, 10);
     circular_buffer<MyInteger> cb7(8, 3);
@@ -739,6 +814,37 @@ void exception_safety_test() {
     cb30.push_back(3);
     MyInteger::set_exception_trigger(2);
     BOOST_TEST_THROWS(cb30.rinsert(cb30.begin(), 10, 3), std::exception);
+
+    // rinsert at begin() with n < reserve() (linear, wrapped, and empty)
+    MyInteger rins_val(9);
+    circular_buffer<MyInteger> cb31(8);
+    cb31.push_back(1);
+    cb31.push_back(2);
+    MyInteger::set_exception_trigger(2);
+    BOOST_TEST_THROWS(cb31.rinsert(cb31.begin(), 2, rins_val), std::exception);
+    BOOST_TEST_EQ(cb31.size(), 2u);
+    BOOST_TEST_EQ(cb31[0], 1);
+    BOOST_TEST_EQ(cb31[1], 2);
+    generic_test(cb31);
+
+    circular_buffer<MyInteger> cb32(8);
+    cb32.push_back(1);
+    cb32.push_back(2);
+    cb32.pop_front();
+    cb32.push_back(3);
+    // m_first == 1, sub(m_first, 3) wraps around m_buff
+    MyInteger::set_exception_trigger(2);
+    BOOST_TEST_THROWS(cb32.rinsert(cb32.begin(), 3, rins_val), std::exception);
+    BOOST_TEST_EQ(cb32.size(), 2u);
+    BOOST_TEST_EQ(cb32[0], 2);
+    BOOST_TEST_EQ(cb32[1], 3);
+    generic_test(cb32);
+
+    circular_buffer<MyInteger> cb33(4);
+    MyInteger::set_exception_trigger(3);
+    BOOST_TEST_THROWS(cb33.rinsert(cb33.begin(), 4, rins_val), std::exception);
+    BOOST_TEST_EQ(cb33.size(), 0u);
+    generic_test(cb33);
 
 #endif // #if !defined(BOOST_NO_EXCEPTIONS)
 }
