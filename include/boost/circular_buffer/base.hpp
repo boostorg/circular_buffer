@@ -19,6 +19,7 @@
 #endif
 
 #include <boost/config.hpp>
+#include <boost/circular_buffer_fwd.hpp>
 #include <boost/concept_check.hpp>
 #include <boost/limits.hpp>
 #include <boost/core/allocator_access.hpp>
@@ -32,6 +33,7 @@
 #include <boost/type_traits/is_nothrow_move_assignable.hpp>
 #include <boost/type_traits/is_copy_constructible.hpp>
 #include <boost/type_traits/conditional.hpp>
+#include <boost/type_traits/is_same.hpp>
 #include <boost/move/adl_move_swap.hpp>
 #include <boost/move/move.hpp>
 #include <algorithm>
@@ -82,6 +84,9 @@ public cb_details::debug_iterator_registry,
 private empty_value<Alloc>
 {
     typedef empty_value<Alloc> base;
+
+    // A custom allocator may need destroy() even for scalar elements.
+    typedef is_same<circular_buffer<T, Alloc>, circular_buffer<T> > has_default_allocator;
 
   // Requirements
     //BOOST_CLASS_REQUIRE(T, boost, SGIAssignableConcept);
@@ -914,7 +919,9 @@ public:
              to the removed elements if the new size is lower that the original size. Otherwise it does not invalidate
              any iterator.
         \par Complexity
-             Linear (in the new size of the <code>circular_buffer</code>).
+             Constant when shrinking a buffer of scalar elements with the default allocator and debug support
+             disabled. Otherwise linear in the number of elements added or removed, or in <code>new_size</code>
+             if the capacity increases.
         \sa <code>\link rresize() rresize(size_type, const_reference)\endlink</code>,
             <code>set_capacity(capacity_type)</code>
     */
@@ -931,8 +938,7 @@ public:
             }
             insert(end(), new_size - size(), item);
         } else {
-            iterator e = end();
-            erase(e - (size() - new_size), e);
+            shrink_end(size() - new_size, has_default_allocator());
         }
     }
 
@@ -995,7 +1001,9 @@ public:
              to the removed elements if the new size is lower that the original size. Otherwise it does not invalidate
              any iterator.
         \par Complexity
-             Linear (in the new size of the <code>circular_buffer</code>).
+             Constant when shrinking a buffer of scalar elements with the default allocator and debug support
+             disabled. Otherwise linear in the number of elements added or removed, or in <code>new_size</code>
+             if the capacity increases.
         \sa <code>\link resize() resize(size_type, const_reference)\endlink</code>,
             <code>rset_capacity(capacity_type)</code>
     */
@@ -1012,7 +1020,7 @@ public:
             }
             rinsert(begin(), new_size - size(), item);
         } else {
-            rerase(begin(), end() - new_size);
+            shrink_begin(size() - new_size, has_default_allocator());
         }
     }
 
@@ -3034,6 +3042,21 @@ private:
         iterator e = end();
         erase(e - n, e);
     }
+
+    // Shrinking with the default allocator may take erase_begin()'s and erase_end()'s constant-time path.
+    // Selected by overload, not by a runtime if, to avoid MSVC warning C4127.
+
+    /*! INTERNAL ONLY */
+    void shrink_begin(size_type n, const true_type&) { erase_begin(n); }
+
+    /*! INTERNAL ONLY */
+    void shrink_begin(size_type n, const false_type&) { erase_begin(n, false_type()); }
+
+    /*! INTERNAL ONLY */
+    void shrink_end(size_type n, const true_type&) { erase_end(n); }
+
+    /*! INTERNAL ONLY */
+    void shrink_end(size_type n, const false_type&) { erase_end(n, false_type()); }
 };
 
 // Non-member functions

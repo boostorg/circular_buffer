@@ -6,6 +6,7 @@
 // License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
 // http://www.boost.org/LICENSE_1_0.txt)
 
+#include <memory>
 #include "test.hpp"
 
 int MyInteger::ms_exception_trigger = 0;
@@ -129,6 +130,50 @@ void erase_end_test() {
     BOOST_TEST(cb3[2] == 4);
 }
 
+void shrink_test() {
+    circular_buffer<int> a(5), b(5);
+    for (int i = 0; i < 7; ++i) {
+        a.push_back(i);
+        b.push_back(i);
+    }
+    // Both buffers are full and wrap around the end of the allocation.
+    a.resize(2);
+    b.rresize(1);
+    BOOST_TEST(a.size() == 2);
+    BOOST_TEST(a[0] == 2);
+    BOOST_TEST(a[1] == 3);
+    BOOST_TEST(b.size() == 1);
+    BOOST_TEST(b[0] == 6);
+
+    circular_buffer<InstanceCounter> c(5, InstanceCounter());
+    c.push_back(InstanceCounter());
+    c.resize(3);
+    BOOST_TEST(InstanceCounter::count() == 3);
+    c.rresize(0);
+    BOOST_TEST(InstanceCounter::count() == 0);
+}
+
+#if !defined(BOOST_NO_CXX11_ALLOCATOR)
+struct resize_allocator : std::allocator<int> {
+    static int destroyed;
+    void destroy(int* p) {
+        ++destroyed;
+        p->~value_type();
+    }
+};
+
+int resize_allocator::destroyed = 0;
+
+void shrink_allocator_test() {
+    circular_buffer<int, resize_allocator> cb(5, 1);
+    resize_allocator::destroyed = 0;
+    cb.resize(3);
+    BOOST_TEST(resize_allocator::destroyed == 2);
+    cb.rresize(0);
+    BOOST_TEST(resize_allocator::destroyed == 5);
+}
+#endif
+
 void clear_test() {
 
     circular_buffer<int> cb1(5);
@@ -177,6 +222,10 @@ int main()
 {
     erase_begin_test();
     erase_end_test();
+    shrink_test();
+#if !defined(BOOST_NO_CXX11_ALLOCATOR)
+    shrink_allocator_test();
+#endif
     clear_test();
     return boost::report_errors();
 }
