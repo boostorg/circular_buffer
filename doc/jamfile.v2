@@ -27,6 +27,7 @@ doxygen autodoc
    :
    #  List all the files individually (RECURSIVE=NO ).
       [ glob ../include/boost/circular_buffer.hpp ]
+      [ glob ../include/boost/circular_buffer_fwd.hpp ]
       [ glob ../include/boost/circular_buffer/base.hpp ]
       [ glob ../include/boost/circular_buffer/space_optimized.hpp ]
 
@@ -65,12 +66,15 @@ doxygen autodoc
          \"BOOST_NOEXCEPT_IF(T)=noexcept(T)\" \\
          \"BOOST_ASSERT(expr)=\" \\
          \"BOOST_RV_REF(T)=T &&\" \\
+         \"BOOST_CB_DEFAULT_ALLOCATOR(T):=std::allocator<T>\" \\
          \"ASSERT(x)=assert(x)\" \\
          \"__cplusplus \""
       # BOOST_PREVENT_MACRO_SUBSTITUTION,  will not be replaced by ,
       # BOOST_STATIC_CONSTANT will be replaced by "static x const y",
       # BOOST_DEDUCED_TYPENAME will be replaced by "typename",
       # BOOST_CONSTEXPR will be replaced by "constexpr".
+      # BOOST_CB_DEFAULT_ALLOCATOR(T) will be replaced by "std::allocator<T>" (":=" so the #define and #undef in
+      # circular_buffer_fwd.hpp do not override it).
       <doxygen:param>EXCLUDE_SYMBOLS=*_throws
       # <doxygen:param>IMAGE_PATH="../images" # for circular_buffer.svg
       #  See autodoxywarnings.log to check this is correct.

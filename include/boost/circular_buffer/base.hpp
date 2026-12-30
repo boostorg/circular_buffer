@@ -28,12 +28,12 @@
 #include <boost/core/pointer_traits.hpp>
 #include <boost/type_traits/is_stateless.hpp>
 #include <boost/type_traits/is_integral.hpp>
-#include <boost/type_traits/is_scalar.hpp>
 #include <boost/type_traits/is_nothrow_move_constructible.hpp>
 #include <boost/type_traits/is_nothrow_move_assignable.hpp>
 #include <boost/type_traits/is_copy_constructible.hpp>
+#include <boost/type_traits/has_trivial_destructor.hpp>
+#include <boost/type_traits/integral_constant.hpp>
 #include <boost/type_traits/conditional.hpp>
-#include <boost/type_traits/is_same.hpp>
 #include <boost/move/adl_move_swap.hpp>
 #include <boost/move/move.hpp>
 #include <algorithm>
@@ -84,9 +84,6 @@ public cb_details::debug_iterator_registry,
 private empty_value<Alloc>
 {
     typedef empty_value<Alloc> base;
-
-    // A custom allocator may need destroy() even for scalar elements.
-    typedef is_same<circular_buffer<T, Alloc>, circular_buffer<T> > has_default_allocator;
 
   // Requirements
     //BOOST_CLASS_REQUIRE(T, boost, SGIAssignableConcept);
@@ -919,9 +916,9 @@ public:
              to the removed elements if the new size is lower that the original size. Otherwise it does not invalidate
              any iterator.
         \par Complexity
-             Constant when shrinking a buffer of scalar elements with the default allocator and debug support
-             disabled. Otherwise linear in the number of elements added or removed, or in <code>new_size</code>
-             if the capacity increases.
+             Constant when shrinking a buffer of trivially destructible elements with the default allocator (see
+             <code>circular_buffer_trivial_destroy</code>) and debug support disabled. Otherwise linear in the
+             number of elements added or removed, or in <code>new_size</code> if the capacity increases.
         \sa <code>\link rresize() rresize(size_type, const_reference)\endlink</code>,
             <code>set_capacity(capacity_type)</code>
     */
@@ -938,7 +935,7 @@ public:
             }
             insert(end(), new_size - size(), item);
         } else {
-            shrink_end(size() - new_size, has_default_allocator());
+            erase_end(size() - new_size);
         }
     }
 
@@ -1001,9 +998,9 @@ public:
              to the removed elements if the new size is lower that the original size. Otherwise it does not invalidate
              any iterator.
         \par Complexity
-             Constant when shrinking a buffer of scalar elements with the default allocator and debug support
-             disabled. Otherwise linear in the number of elements added or removed, or in <code>new_size</code>
-             if the capacity increases.
+             Constant when shrinking a buffer of trivially destructible elements with the default allocator (see
+             <code>circular_buffer_trivial_destroy</code>) and debug support disabled. Otherwise linear in the
+             number of elements added or removed, or in <code>new_size</code> if the capacity increases.
         \sa <code>\link resize() resize(size_type, const_reference)\endlink</code>,
             <code>rset_capacity(capacity_type)</code>
     */
@@ -1020,7 +1017,7 @@ public:
             }
             rinsert(begin(), new_size - size(), item);
         } else {
-            shrink_begin(size() - new_size, has_default_allocator());
+            erase_begin(size() - new_size);
         }
     }
 
@@ -1212,7 +1209,8 @@ public:
              Invalidates all iterators pointing to the <code>circular_buffer</code> (including iterators equal to
              <code>end()</code>).
         \par Complexity
-             Constant (in the size of the <code>circular_buffer</code>) for scalar types; linear for other types.
+             Constant (in the size of the <code>circular_buffer</code>) for trivially destructible types with the
+             default allocator (see <code>circular_buffer_trivial_destroy</code>); linear otherwise.
         \sa <code>clear()</code>
     */
     ~circular_buffer() BOOST_NOEXCEPT {
@@ -2292,7 +2290,7 @@ public:
         return iterator(this, last.m_it);
     }
 
-    //! Remove first <code>n</code> elements (with constant complexity for scalar types).
+    //! Remove first <code>n</code> elements (with constant complexity for trivially destructible types).
     /*!
         \pre <code>n \<= size()</code>
         \post The <code>n</code> elements at the beginning of the <code>circular_buffer</code> will be removed.
@@ -2300,16 +2298,19 @@ public:
         \throws <a href="circular_buffer/implementation.html#circular_buffer.implementation.exceptions_of_move_if_noexcept_t">Exceptions of move_if_noexcept(T&)</a>.
         \par Exception Safety
              Basic; no-throw if the operation in the <i>Throws</i> section does not throw anything. (I.e. no throw in
-             case of scalars.)
+             case of trivially destructible types.)
         \par Iterator Invalidation
              Invalidates iterators pointing to the first <code>n</code> erased elements.
         \par Complexity
-             Constant (in <code>n</code>) for scalar types; linear for other types.
-        \note This method has been specially designed for types which do not require an explicit destructruction (e.g.
-              integer, float or a pointer). For these scalar types a call to a destructor is not required which makes
-              it possible to implement the "erase from beginning" operation with a constant complexity. For non-sacalar
-              types the complexity is linear (hence the explicit destruction is needed) and the implementation is
-              actually equivalent to
+             Constant (in <code>n</code>) for trivially destructible types with the default allocator (see
+             <code>circular_buffer_trivial_destroy</code>); linear otherwise.
+        \note This method has been specially designed for types which do not require an explicit destruction (e.g.
+              integer, float, a pointer or a class with a trivial destructor). For these trivially destructible types
+              a call to a destructor is not required which makes it possible to implement the "erase from beginning"
+              operation with a constant complexity, without calling <code>destroy()</code> on the allocator. This
+              applies to the default allocator, and to any other allocator for which
+              <code>circular_buffer_trivial_destroy</code> is specialized. In all other cases the complexity is linear
+              (hence the explicit destruction is needed) and the implementation is actually equivalent to
               <code>\link circular_buffer::rerase(iterator, iterator) rerase(begin(), begin() + n)\endlink</code>.
         \sa <code>erase(iterator)</code>, <code>erase(iterator, iterator)</code>,
             <code>rerase(iterator)</code>, <code>rerase(iterator, iterator)</code>,
@@ -2320,11 +2321,11 @@ public:
 #if BOOST_CB_ENABLE_DEBUG
         erase_begin(n, false_type());
 #else
-        erase_begin(n, is_scalar<value_type>());
+        erase_begin(n, trivial_erase());
 #endif
     }
 
-    //! Remove last <code>n</code> elements (with constant complexity for scalar types).
+    //! Remove last <code>n</code> elements (with constant complexity for trivially destructible types).
     /*!
         \pre <code>n \<= size()</code>
         \post The <code>n</code> elements at the end of the <code>circular_buffer</code> will be removed.
@@ -2332,16 +2333,19 @@ public:
         \throws <a href="circular_buffer/implementation.html#circular_buffer.implementation.exceptions_of_move_if_noexcept_t">Exceptions of move_if_noexcept(T&)</a>.
         \par Exception Safety
              Basic; no-throw if the operation in the <i>Throws</i> section does not throw anything. (I.e. no throw in
-             case of scalars.)
+             case of trivially destructible types.)
         \par Iterator Invalidation
              Invalidates iterators pointing to the last <code>n</code> erased elements.
         \par Complexity
-             Constant (in <code>n</code>) for scalar types; linear for other types.
-        \note This method has been specially designed for types which do not require an explicit destructruction (e.g.
-              integer, float or a pointer). For these scalar types a call to a destructor is not required which makes
-              it possible to implement the "erase from end" operation with a constant complexity. For non-sacalar
-              types the complexity is linear (hence the explicit destruction is needed) and the implementation is
-              actually equivalent to
+             Constant (in <code>n</code>) for trivially destructible types with the default allocator (see
+             <code>circular_buffer_trivial_destroy</code>); linear otherwise.
+        \note This method has been specially designed for types which do not require an explicit destruction (e.g.
+              integer, float, a pointer or a class with a trivial destructor). For these trivially destructible types
+              a call to a destructor is not required which makes it possible to implement the "erase from end"
+              operation with a constant complexity, without calling <code>destroy()</code> on the allocator. This
+              applies to the default allocator, and to any other allocator for which
+              <code>circular_buffer_trivial_destroy</code> is specialized. In all other cases the complexity is linear
+              (hence the explicit destruction is needed) and the implementation is actually equivalent to
               <code>\link circular_buffer::erase(iterator, iterator) erase(end() - n, end())\endlink</code>.
         \sa <code>erase(iterator)</code>, <code>erase(iterator, iterator)</code>,
             <code>rerase(iterator)</code>, <code>rerase(iterator, iterator)</code>,
@@ -2352,7 +2356,7 @@ public:
 #if BOOST_CB_ENABLE_DEBUG
         erase_end(n, false_type());
 #else
-        erase_end(n, is_scalar<value_type>());
+        erase_end(n, trivial_erase());
 #endif
     }
 
@@ -2366,7 +2370,8 @@ public:
              Invalidates all iterators pointing to the <code>circular_buffer</code> (except iterators equal to
              <code>end()</code>).
         \par Complexity
-             Constant (in the size of the <code>circular_buffer</code>) for scalar types; linear for other types.
+             Constant (in the size of the <code>circular_buffer</code>) for trivially destructible types with the
+             default allocator (see <code>circular_buffer_trivial_destroy</code>); linear otherwise.
         \sa <code>~circular_buffer()</code>, <code>erase(iterator)</code>, <code>erase(iterator, iterator)</code>,
             <code>rerase(iterator)</code>, <code>rerase(iterator, iterator)</code>,
             <code>erase_begin(size_type)</code>, <code>erase_end(size_type)</code>
@@ -2388,6 +2393,12 @@ protected:
 
 private:
 // Helper methods
+
+    /*! INTERNAL ONLY */
+    // Whether erasing can skip both the destructor and the allocator's destroy() (see
+    // circular_buffer_trivial_destroy). Selects the constant-time erase_begin(), erase_end() and destroy_content().
+    typedef integral_constant<bool,
+        has_trivial_destructor<value_type>::value && circular_buffer_trivial_destroy<Alloc>::value> trivial_erase;
 
     /*! INTERNAL ONLY */
     void check_position(size_type index) const {
@@ -2513,7 +2524,7 @@ private:
 #if BOOST_CB_ENABLE_DEBUG
         destroy_content(false_type());
 #else
-        destroy_content(is_scalar<value_type>());
+        destroy_content(trivial_erase());
 #endif
     }
 
@@ -3048,21 +3059,6 @@ private:
         iterator e = end();
         erase(e - n, e);
     }
-
-    // Shrinking with the default allocator may take erase_begin()'s and erase_end()'s constant-time path.
-    // Selected by overload, not by a runtime if, to avoid MSVC warning C4127.
-
-    /*! INTERNAL ONLY */
-    void shrink_begin(size_type n, const true_type&) { erase_begin(n); }
-
-    /*! INTERNAL ONLY */
-    void shrink_begin(size_type n, const false_type&) { erase_begin(n, false_type()); }
-
-    /*! INTERNAL ONLY */
-    void shrink_end(size_type n, const true_type&) { erase_end(n); }
-
-    /*! INTERNAL ONLY */
-    void shrink_end(size_type n, const false_type&) { erase_end(n, false_type()); }
 };
 
 // Non-member functions
