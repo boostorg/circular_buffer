@@ -20,8 +20,9 @@ is full, each new element overwrites the oldest one.
 `boost::circular_buffer` is a standard container that behaves this way. It
 works like `std::deque` or `std::vector`, with random-access iterators and
 constant-time insertion and removal at either end, and it works with the
-standard algorithms. Once its capacity is set, it doesn't allocate memory
-until you change the capacity yourself.
+standard algorithms. Once its capacity is set, ordinary insertion and removal operations do not
+allocate new element storage. Operations such as resizing beyond capacity
+or assigning new contents can change the capacity and allocate storage.
 
 ![A circular buffer: items stored clockwise from begin() to end(), with free space beyond](doc/images/circular_buffer.svg)
 
@@ -52,8 +53,10 @@ int main()
 - **Header-only.** There's nothing to build or link.
 - **C++03 and later.** CI tests C++03 through the latest standard with GCC,
   Clang and MSVC.
-- **Fixed memory.** The buffer doesn't allocate behind your back, so it suits
-  real-time and performance-critical code.
+- **Fixed memory.** Ordinary insertion and removal reuse the allocated element
+  storage, which is useful in real-time and performance-critical code.
+  Resizing or assigning can change capacity; element operations may also
+  allocate memory independently of the buffer.
 - **STL-compliant.** It has random-access iterators, allocator support and
   move semantics, and works with the `<algorithm>` functions.
 - **Contiguous storage.** The elements are held in at most two contiguous
