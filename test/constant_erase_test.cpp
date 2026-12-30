@@ -6,7 +6,6 @@
 // License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
 // http://www.boost.org/LICENSE_1_0.txt)
 
-#include <memory>
 #include "test.hpp"
 #include <boost/static_assert.hpp>
 #include <memory>
@@ -340,7 +339,8 @@ BOOST_STATIC_ASSERT(circular_buffer_trivial_destroy<circular_buffer_default_allo
 BOOST_STATIC_ASSERT(!circular_buffer_trivial_destroy<counting_allocator<int> >::value);
 BOOST_STATIC_ASSERT(circular_buffer_trivial_destroy<opt_in_allocator<int> >::value);
 
-// Count the allocator's destroy() calls for erase_begin(), erase_end(), clear() and the destructor. When
+// Count the allocator's destroy() calls for erase_begin(), erase_end(), resize(), rresize(), clear() and the
+// destructor. When
 // "skipped" is true they take the constant-time path, which does not call destroy(), except in debug mode, which
 // always destroys each element.
 template <class T, class Alloc>
@@ -362,12 +362,20 @@ void check_allocator_destroy(bool skipped) {
         BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 1);
 
         before = g_destroys;
+        cb.resize(4);
+        BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 1);
+
+        before = g_destroys;
+        cb.rresize(3);
+        BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 1);
+
+        before = g_destroys;
         cb.pop_front(); // Always destroys the element.
         BOOST_TEST_EQ(g_destroys - before, 1);
 
         before = g_destroys;
         cb.clear();
-        BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 4);
+        BOOST_TEST_EQ(g_destroys - before, fast ? 0 : 2);
 
         for (int i = 0; i < 3; ++i)
             cb.push_back(T(i));
