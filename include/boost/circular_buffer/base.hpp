@@ -2995,6 +2995,8 @@ private:
                 for (; ii > 0; --ii, increment(p))
                     boost::allocator_construct(alloc(), boost::to_address(p), *wrapper());
             } BOOST_CATCH(...) {
+                // The new elements start at sub(m_first, construct), which is not m_last if there was spare
+                // room, so they can't be kept. Destroy them.
                 size_type constructed = ii < construct ? construct - ii : 0;
                 for (p = sub(m_first, construct); constructed > 0; --constructed, increment(p))
                     destroy_item(p);

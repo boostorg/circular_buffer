@@ -17,7 +17,9 @@
 
 #include <boost/circular_buffer.hpp>
 #include <boost/core/lightweight_test.hpp>
+#include <cstddef>
 #include <iterator>
+#include <memory>
 #include <numeric>
 #include <vector>
 #if !defined(BOOST_NO_EXCEPTIONS)
@@ -55,6 +57,77 @@ public:
     }
     operator int () const { return *m_pValue; }
     static void set_exception_trigger(int n) { ms_exception_trigger = n; }
+};
+
+// Integer which counts its live instances, and records the destruction of an object that was never
+// constructed or was already destroyed. Like MyInteger, every constructor and the assignment operator
+// throw when the exception trigger counts down to zero.
+class CheckedInteger {
+public:
+    CheckedInteger(int i = 0) : m_value(i) { constructed(); }
+    CheckedInteger(const CheckedInteger& src) : m_value(src.m_value) { constructed(); }
+    ~CheckedInteger() {
+        if (m_magic == constructed_magic)
+            --live();
+        else
+            ++bad_destructions();
+        m_magic = destroyed_magic;
+    }
+    CheckedInteger& operator = (const CheckedInteger& src) {
+        check_exception();
+        m_value = src.m_value;
+        return *this;
+    }
+    operator int () const { return m_value; }
+    bool is_constructed() const { return m_magic == constructed_magic; }
+    static void set_exception_trigger(int n) { trigger() = n; }
+    static int& live() { static int n = 0; return n; }
+    static int& bad_destructions() { static int n = 0; return n; }
+private:
+    enum { constructed_magic = 0x1C0FFEE, destroyed_magic = 0xDEAD };
+    static int& trigger() { static int n = 0; return n; }
+    static void check_exception() {
+        if (trigger() > 0 && --trigger() == 0) {
+#if !defined(BOOST_NO_EXCEPTIONS)
+            throw std::exception();
+#endif
+        }
+    }
+    // Mark the object as constructed only once nothing can throw.
+    void constructed() {
+        check_exception();
+        m_magic = constructed_magic;
+        ++live();
+    }
+    int m_magic;
+    int m_value;
+};
+
+// Total bytes allocated and not yet deallocated by all counting_allocators. Deallocating with a different
+// size from the allocation also leaves it nonzero.
+inline long& outstanding_allocation() { static long n = 0; return n; }
+
+// Allocator which keeps outstanding_allocation() up to date.
+template <class T>
+class counting_allocator : public std::allocator<T> {
+public:
+    typedef T value_type;
+    template <class U>
+    struct rebind {
+        typedef counting_allocator<U> other;
+    };
+    counting_allocator() {}
+    template <class U>
+    counting_allocator(const counting_allocator<U>&) {}
+    T* allocate(std::size_t n) {
+        T* p = std::allocator<T>::allocate(n);
+        outstanding_allocation() += static_cast<long>(n * sizeof(T));
+        return p;
+    }
+    void deallocate(T* p, std::size_t n) {
+        outstanding_allocation() -= static_cast<long>(n * sizeof(T));
+        std::allocator<T>::deallocate(p, n);
+    }
 };
 
 // default constructible class

@@ -846,6 +846,14 @@ void exception_safety_test() {
     BOOST_TEST_EQ(cb33.size(), 0u);
     generic_test(cb33);
 
+    // The constructor taking integral n and item, with a capacity larger than n.
+    // (Not in common.ipp: circular_buffer_space_optimized doesn't compile this constructor.)
+    for (int trigger = 1; trigger <= 3; ++trigger) {
+        CheckedInteger::set_exception_trigger(trigger);
+        BOOST_TEST_THROWS(checked_buffer cb34(8, 2, 5), std::exception);
+        check_clean_up();
+    }
+
 #endif // #if !defined(BOOST_NO_EXCEPTIONS)
 }
 

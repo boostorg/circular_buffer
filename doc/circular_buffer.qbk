@@ -487,6 +487,13 @@ Pull requests are welcome at [@https://github.com/boostorg/circular_buffer boost
 * `set_capacity` and `rset_capacity`, and the operations of `circular_buffer_space_optimized` that
   reallocate, now compile for types that can't be copied and whose move constructor may throw. The
   elements are moved, as `std::vector` does, with the basic exception safety guarantee.
+* Fixed the clean-up when copying an element throws:
+  * `rinsert` of several copies at `begin()`, when there was more free space than copies, could destroy
+    an element that was never constructed, and leaked one that was. `rinsert` at `begin()` now drops
+    the copies it has made when one throws, as `rinsert` elsewhere already did; previously they could be
+    kept at the back of the buffer.
+  * The constructor from input iterators leaked its buffer and elements.
+  * The constructor of `n` copies with a larger capacity deallocated its buffer with the wrong size.
 
 * Shrinking a `circular_buffer` with `resize` or `rresize` now takes constant time for scalar elements
   with the default allocator when debug support is disabled.
